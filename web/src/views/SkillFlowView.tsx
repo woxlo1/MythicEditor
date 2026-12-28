@@ -16,15 +16,18 @@ function readNodes(text: string, catalog: CatalogIndex): SkillNode[] {
   const nodes: SkillNode[] = [];
   let inSkills = false;
   let sectionIndex = -1;
+  let itemIndent: number | null = null;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const indent = (line.match(/^\s*/) ?? [""])[0].length;
     const section = /^\s{2}(Skills|OnCooldownSkill|FailedConditionsSkill)\s*:/.exec(line);
-    if (section) { inSkills = true; sectionIndex = i; continue; }
+    if (section) { inSkills = true; sectionIndex = i; itemIndent = null; continue; }
     if (indent <= 2 && line.trim() !== "" && !/^\s*-\s/.test(line)) inSkills = false;
     if (!inSkills) continue;
     const item = /^([ \t]*)-\s?(.*)$/.exec(line);
     if (!item || indent < 2) continue;
+    if (itemIndent === null) itemIndent = indent;
+    if (indent !== itemIndent) continue;
     const body = item[2];
     const name = body.match(/^([A-Za-z][A-Za-z0-9_:.-]*)/)?.[1] ?? "";
     nodes.push({ lineIndex: i, sectionIndex, raw: line, body, supported: !!name && !!catalog.mechanic(name.split(":").pop() ?? name) });

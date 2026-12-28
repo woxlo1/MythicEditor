@@ -4,6 +4,9 @@
 
 ### Latest safety follow-up
 
+- Flow no longer treats deeper nested list items as independent nodes within a skill section. Nested/multiline list item moves, duplication and deletion remain unsafe and need dedicated handling before claiming lossless GUI editing.
+- Environment review: `EditorHttpServer` and `NoopMythicAdapter` exist, but no standalone development-server entry point was located; authentication normally requires a ticket issued from the Paper plugin. No Paper/MythicMobs server was started and no browser save/reload verification was performed in this pass. Next: build an isolated test harness using the existing Core and temporary fixture files, then verify Flow through the browser.
+
 - Flow now recognizes YAML indentationless sequences (`  Skills:` followed by `  - ...`), and prevents moving a node across distinct skill sections. Mob reference diagnostics recognize the same sequence style. Web tests: 22 passed; production build passed. Flow UI behavior itself remains unverified in a browser.
 - Browser investigation: no connected MythicEditor tab or running authenticated Paper session was available. Full UI save/reload verification needs a running Paper server, MythicEditor/MythicMobs, and an in-game issued editor link; automated helper tests do not verify the UI or server persistence.
 
