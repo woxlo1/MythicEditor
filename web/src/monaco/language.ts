@@ -22,8 +22,10 @@ export function ensureLanguageRegistered() {
     ],
     surroundingPairs: [
       { open: "{", close: "}" },
+      { open: "[", close: "]" },
       { open: "\"", close: "\"" },
-      { open: "'", close: "'" }
+      { open: "'", close: "'" },
+      { open: "(", close: ")" }
     ]
   });
 
@@ -36,8 +38,9 @@ export function ensureLanguageRegistered() {
         [/#.*$/, "mm-comment"],
         [/@[A-Za-z][A-Za-z0-9_]*/, "mm-targeter"],
         [/~[A-Za-z][A-Za-z0-9_]*(:[A-Za-z0-9_]*)?/, "mm-trigger"],
-        [/<[a-zA-Z0-9_.]+>/, "mm-placeholder"],
-        [/[A-Za-z][A-Za-z0-9_]*(?=\s*\{)/, "mm-mechanic"],
+        [/\?[!?~]?[A-Za-z][A-Za-z0-9_]*/, "mm-condition"],
+        [/<[a-zA-Z0-9_.{}]+>/, "mm-placeholder"],
+        [/[A-Za-z][A-Za-z0-9_:.-]*(?=\s*\{)/, "mm-mechanic"],
         [/\b(true|false)\b/, "keyword.mm"],
         [/-?\d+(\.\d+)?/, "number"],
         [/"([^"\\]|\\.)*"/, "string"],
@@ -57,6 +60,7 @@ export function ensureLanguageRegistered() {
       { token: "mm-mechanic", foreground: "f0b64c", fontStyle: "bold" },
       { token: "mm-targeter", foreground: "7fd97f" },
       { token: "mm-trigger", foreground: "d992ff" },
+      { token: "mm-condition", foreground: "ff9d9d" },
       { token: "mm-placeholder", foreground: "6de0d0" },
       { token: "mm-comment", foreground: "6d6f75", fontStyle: "italic" },
       { token: "keyword.mm", foreground: "ff9d7f" }
@@ -77,6 +81,7 @@ export function ensureLanguageRegistered() {
       { token: "mm-mechanic", foreground: "9a5b00", fontStyle: "bold" },
       { token: "mm-targeter", foreground: "17702a" },
       { token: "mm-trigger", foreground: "8a2be2" },
+      { token: "mm-condition", foreground: "c2410c" },
       { token: "mm-placeholder", foreground: "007c7c" },
       { token: "mm-comment", foreground: "8a8a8a", fontStyle: "italic" },
       { token: "keyword.mm", foreground: "c2410c" }

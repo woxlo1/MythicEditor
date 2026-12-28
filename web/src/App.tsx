@@ -11,6 +11,7 @@ import { FileEditorView } from "./views/FileEditorView";
 import { GraphView } from "./views/GraphView";
 import { Toasts } from "./components/Toasts";
 import { pushToast } from "./lib/toast";
+import { useLocale } from "./lib/i18n";
 
 type View = "dashboard" | "skills" | "mobs" | "files" | "graph";
 
@@ -25,6 +26,7 @@ interface OpenFile {
 }
 
 export function App() {
+  const { locale, setLocale, t } = useLocale();
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [authError, setAuthError] = useState(false);
   const [view, setView] = useState<View>("dashboard");
@@ -102,32 +104,32 @@ export function App() {
   if (authError) {
     return (
       <div class="center-screen">
-        <h2>セッションが無効です</h2>
-        <p>Minecraft内で <code>/mythiceditor</code> を実行して新しいリンクを取得してください。</p>
+        <h2>{t("sessionInvalid")}</h2>
+        <p>{t("sessionHint")}</p>
       </div>
     );
   }
   if (!session || !catalogIndex) {
-    return <div class="center-screen">Loading MythicEditor…</div>;
+    return <div class="center-screen">{t("loading")} MythicEditor</div>;
   }
 
   return (
     <div class="app-shell">
-      <TopBar session={session} onLogout={async () => { await Api.logout(); location.reload(); }} />
+      <TopBar session={session} locale={locale} setLocale={setLocale} t={t} onLogout={async () => { await Api.logout(); location.reload(); }} />
       <div class="body-row">
         <div class="sidebar">
           <nav>
-            <button class={view === "dashboard" ? "active" : ""} onClick={() => setView("dashboard")}>📊 Dashboard</button>
-            <button class={view === "skills" ? "active" : ""} onClick={() => setView("skills")}>📜 Skills</button>
-            <button class={view === "mobs" ? "active" : ""} onClick={() => setView("mobs")}>👹 Mobs</button>
-            <button class={view === "files" ? "active" : ""} onClick={() => setView("files")}>📁 Files</button>
-            <button class={view === "graph" ? "active" : ""} onClick={() => setView("graph")}>🕸 Graph</button>
+            <button class={view === "dashboard" ? "active" : ""} onClick={() => setView("dashboard")}>📊 {t("dashboard")}</button>
+            <button class={view === "skills" ? "active" : ""} onClick={() => setView("skills")}>📜 {t("skills")}</button>
+            <button class={view === "mobs" ? "active" : ""} onClick={() => setView("mobs")}>👹 {t("mobs")}</button>
+            <button class={view === "files" ? "active" : ""} onClick={() => setView("files")}>📁 {t("files")}</button>
+            <button class={view === "graph" ? "active" : ""} onClick={() => setView("graph")}>🕸 {t("graph")}</button>
           </nav>
-          <div class="section-label">Editor</div>
+          <div class="section-label">{t("editor")}</div>
           <div style={{ padding: "0 12px 12px", display: "flex", flexDirection: "column", gap: 6 }}>
             <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-1)" }}>
               <input type="checkbox" checked={autosave} onChange={(e) => setAutosave((e.target as HTMLInputElement).checked)} />
-              Autosave
+              {t("autosave")}
             </label>
           </div>
           {(open || openFile) && (
@@ -213,14 +215,17 @@ export function App() {
   );
 }
 
-function TopBar(props: { session: SessionInfo; onLogout: () => void }) {
+function TopBar(props: { session: SessionInfo; locale: "en" | "ja"; setLocale: (locale: "en" | "ja") => void; t: (key: any) => string; onLogout: () => void }) {
   return (
     <div class="topbar">
       <span class="brand">MythicEditor</span>
       <span style={{ color: "var(--text-2)" }}>{props.session.playerName}</span>
       <div class="spacer" />
-      {!props.session.permissions.edit && <span style={{ color: "var(--yellow)", fontSize: 12 }}>閲覧のみ (編集権限なし)</span>}
-      <button class="ghost" onClick={props.onLogout}>Logout</button>
+      {!props.session.permissions.edit && <span style={{ color: "var(--yellow)", fontSize: 12 }}>{props.t("viewOnly")}</span>}
+      <select class="locale-select" aria-label={props.t("language")} value={props.locale} onChange={(e) => props.setLocale((e.target as HTMLSelectElement).value as "en" | "ja")}>
+        <option value="en">EN</option><option value="ja">日本語</option>
+      </select>
+      <button class="ghost" onClick={props.onLogout}>{props.t("logout")}</button>
     </div>
   );
 }

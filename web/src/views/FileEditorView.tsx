@@ -206,19 +206,23 @@ export function FileEditorView(props: {
   }
 
   async function gotoDefinition(word: string) {
-    const kinds: string[] = ["skill", "mob"];
-    if (doc && !kinds.includes(doc.kind)) kinds.push(doc.kind);
+    const kinds: string[] = ["skill", "mob", "item", "droptable", "stat", "pin", "placeholder", "randomspawn", "equipmentset", "archetype", "talenttree", "reagent", "experiencecurve", "experiencesource", "point", "menu", "achievement", "enchantment"];
+    if (doc && !kinds.includes(doc.kind)) kinds.unshift(doc.kind);
+    // Also try to find in project names cache
     for (const k of kinds) {
-      const def = await Api.definition(k, word).catch(() => null);
-      if (!def?.found || !def.file) continue;
-      if (def.file === props.path) {
-        jumpTo(def.line ?? 1);
-      } else {
-        if (dirtyRef.current && !window.confirm("未保存の変更があります。破棄して別のファイルを開きますか？")) return;
-        dirtyRef.current = false;
-        props.onOpenFile(def.file, def.line ?? 1);
-      }
-      return;
+      try {
+        const def = await Api.definition(k, word);
+        if (def?.found && def.file) {
+          if (def.file === props.path) {
+            jumpTo(def.line ?? 1);
+          } else {
+            if (dirtyRef.current && !window.confirm("未保存の変更があります。破棄して別のファイルを開きますか？")) return;
+            dirtyRef.current = false;
+            props.onOpenFile(def.file, def.line ?? 1);
+          }
+          return;
+        }
+      } catch {}
     }
     pushToast("info", `No definition found for '${word}'`);
   }

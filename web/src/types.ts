@@ -31,7 +31,25 @@ export interface StatusInfo {
   autosaveDelayMs: number;
 }
 
-export type Kind = "skill" | "mob" | "item" | "droptable";
+export type Kind = 
+  | "skill" 
+  | "mob" 
+  | "item" 
+  | "droptable"
+  | "stat"
+  | "pin"
+  | "placeholder"
+  | "randomspawn"
+  | "equipmentset"
+  | "archetype"
+  | "talenttree"
+  | "reagent"
+  | "experiencecurve"
+  | "experiencesource"
+  | "point"
+  | "menu"
+  | "achievement"
+  | "enchantment";
 
 export interface EntrySummary {
   kind: Kind;
@@ -109,6 +127,10 @@ export interface CatalogParam {
   required: boolean;
   default: string;
   desc: string;
+  plugin?: string;
+  version?: string;
+  link?: string;
+  list?: boolean;
 }
 
 export interface CatalogEntry {
@@ -120,12 +142,18 @@ export interface CatalogEntry {
   source: "bundled" | "runtime";
   params?: CatalogParam[];
   main?: string[];
+  plugin?: string;
+  link?: string;
+  attributes?: CatalogParam[];
+  examples?: string[];
 }
 
 export interface CatalogNamed {
   name: string;
   type?: string;
   desc: string;
+  plugin?: string;
+  version?: string;
 }
 
 export interface Catalog {
@@ -148,6 +176,8 @@ export interface Catalog {
   conditionActions?: CatalogNamed[];
   colorCodes?: CatalogNamed[];
   enums: Record<string, string[]>;
+  auraComponents?: CatalogEntry[];
+  variables?: CatalogNamed[];
 }
 
 export interface GraphNode {

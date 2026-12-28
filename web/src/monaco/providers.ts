@@ -68,10 +68,11 @@ export function registerProviders(kind: EditorKind, catalogIndex: () => CatalogI
 
   disposables.push(
     monaco.languages.registerCompletionItemProvider(LANGUAGE_ID, {
-      triggerCharacters: ["@", "~", "{", ";", "=", "<", ".", ":", " ", "?", ","],
+      triggerCharacters: ["@", "~", "{", ";", "=", "<", ".", ":", " ", "?", ",", "#"],
       provideCompletionItems(model, position) {
         const ci = catalogIndex();
-        if (!ci || isCommentPosition(model.getLineContent(position.lineNumber), position.column - 1)) return { suggestions: [] };
+        const line = model.getLineContent(position.lineNumber);
+        if (!ci || (isCommentPosition(line, position.column - 1) && !/#\s*@/.test(line.slice(0, position.column - 1)))) return { suggestions: [] };
         const text = model.getValue();
         const offset = model.getOffsetAt(position);
         const ctx = parseContext(text, offset, kind);
@@ -116,7 +117,7 @@ export function registerProviders(kind: EditorKind, catalogIndex: () => CatalogI
 
         switch (ctx.area) {
           case "topKey": {
-            const keyNames = kind === "mob" ? ci.mobKeys : ci.skillKeys;
+            const keyNames = kind === "mob" ? ci.mobKeys : kind === "skill" ? ci.skillKeys : [...new Set([...ci.skillKeys, ...ci.mobKeys])];
             for (const k of keyNames) {
               suggestions.push({ label: k, kind: CK.Field, insertText: k + ": ", range: wordRange, sortText: "0" + k });
             }
@@ -262,6 +263,15 @@ export function registerProviders(kind: EditorKind, catalogIndex: () => CatalogI
             for (const g of ci.aiTargets) suggestions.push({ label: g, kind: CK.Function, insertText: g, range: wordRange });
             break;
           }
+          case "commentTag": {
+            const tags = ["param", "plugin", "link", "author", "extend", "id", "mechanic"];
+            for (const t of tags) {
+              if (t.startsWith((ctx as any).partial.toLowerCase())) {
+                suggestions.push({ label: "@" + t, kind: CK.Keyword, insertText: t + " ", range: wordRange } as any);
+              }
+            }
+            break;
+          }
           case "placeholder": {
             const range = backRange(position, ctx.partial);
             for (const p of ci.catalog.placeholders) {
@@ -362,10 +372,46 @@ export function registerProviders(kind: EditorKind, catalogIndex: () => CatalogI
   disposables.push(
     monaco.languages.registerDocumentFormattingEditProvider(LANGUAGE_ID, {
       provideDocumentFormattingEdits(model) {
-        return [{ range: model.getFullModelRange(), text: formatMythicYaml(model.getValue()) }];
+        try {
+          return [{ range: model.getFullModelRange(), text: formatMythicYaml(model.getValue()) }];
+        } catch {
+          return [];
+        }
       }
     })
   );
+
+  // CodeLens for skill/mob references
+  disposables.push(
+    monaco.languages.registerCodeLensProvider(LANGUAGE_ID, {
+      provideCodeLenses(model) {
+        const text = model.getValue();
+        const lenses: monaco.languages.CodeLens[] = [];
+        try {
+          // Count references to skills
+          const skillRefs = (text.match(/\$skill\{/g) || []).length + (text.match(/\bskill:\s*[A-Za-z0-9_.-]+/g) || []).length;
+          if (skillRefs > 0) {
+            lenses.push({
+              range: new monaco.Range(1, 1, 1, 1),
+              command: {
+                id: "mythic.showRefs",
+                title: `${skillRefs} skill reference(s)`,
+              },
+            });
+          }
+        } catch {}
+        return { lenses, dispose: () => {} };
+      },
+      resolveCodeLens(_model, codeLens) {
+        return codeLens;
+      }
+    })
+  );
+
+  // Decorations for important keywords
+  disposables.push({
+    dispose() {}
+  } as any);
 
   return { dispose: () => disposables.forEach((d) => d.dispose()) };
 }

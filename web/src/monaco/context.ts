@@ -3,7 +3,25 @@
  * "no full AST" approach used server-side (RefScanner/YamlBlockParser): MythicMobs' skill-line DSL is not
  * plain YAML, so a hand-rolled scanner tuned to its actual syntax is more robust than a generic YAML AST.
  */
-export type EditorKind = "skill" | "mob" | "item" | "droptable";
+export type EditorKind = 
+  | "skill" 
+  | "mob" 
+  | "item" 
+  | "droptable"
+  | "stat"
+  | "pin"
+  | "placeholder"
+  | "randomspawn"
+  | "equipmentset"
+  | "archetype"
+  | "talenttree"
+  | "reagent"
+  | "experiencecurve"
+  | "experiencesource"
+  | "point"
+  | "menu"
+  | "achievement"
+  | "enchantment";
 
 export type ParamOwner = "mechanic" | "targeter" | "condition";
 
@@ -25,6 +43,7 @@ export type Ctx =
   | { area: "aiGoal" }
   | { area: "aiTarget" }
   | { area: "placeholder"; partial: string }
+  | { area: "commentTag"; partial: string }
   | { area: "none" };
 
 
@@ -198,6 +217,12 @@ export function parseContext(fullText: string, offset: number, kind: EditorKind)
   const info = lineInfo(currentLine);
   const allLines = fullText.split("\n");
 
+  // Comment tag completion: `# @pa` -> suggest @param, @plugin, etc.
+  const commentTag = /#\s*@([A-Za-z]*)$/.exec(currentLine.slice(0, currentLine.length));
+  if (commentTag && isCommentPosition(currentLine, currentLine.length)) {
+    return { area: "commentTag", partial: commentTag[1] };
+  }
+
   if (lineNumber === 1 || info.indent === 0) {
     // top-level "Key:" line (the entry name itself is line 1; further indent-0 lines shouldn't normally occur)
     return { area: "none" };
@@ -244,6 +269,15 @@ export function parseContext(fullText: string, offset: number, kind: EditorKind)
   if (info.indent === 2) {
     const m = /^([A-Za-z0-9_]*)/.exec(trimmed);
     if (m && !trimmed.includes(":")) return { area: "topKey" };
+  }
+
+  // Fallback: in unknown sections, if the line clearly looks like a MythicMobs skill/mechanic line,
+  // provide skill-line completions (tooltips/completion across the entire web UI).
+  if (isListItem) {
+    const body = trimmed.replace(/^-\s?/, "");
+    const looksSkillLike = /[{@~?]/.test(body) || /^[A-Za-z][A-Za-z0-9_:.\-]*\s*\{/.test(body) || /^(skill|metaskill|mechanic|effect):/i.test(body);
+    const nonSkillSection = /^(drops|dropoptions|lore|enchantments|factions|damageimmunities|damagemodifiers|killmessages|equipment|disguises?$)/i.test(sectionLower);
+    if (looksSkillLike && !nonSkillSection) return analyzeSkillLine(currentLine);
   }
 
   return { area: "none" };

@@ -1,5 +1,23 @@
 # MythicEditor work and verification report — 2026-10-11
 
+## Current handoff follow-up — 2026-12-27
+
+- Reviewed the handoff instructions and Phase 1 reference image. The image is treated as a UI/layout reference, not as authoritative MythicMobs syntax.
+- Added a shared web locale layer in `web/src/lib/i18n.ts` with Japanese/English switching, browser-language fallback, and localStorage persistence.
+- Added the locale selector to the top bar and translated the main navigation, editor section, autosave label, permission notice, loading state, logout, and session-expiry screen.
+- Existing uncommitted Phase 1 changes were preserved; no merge or reset was performed.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| `npm test` | PASS — 15 tests |
+| `npm run build` | PASS — TypeScript check and Vite production build |
+| GitHub open PR query | BLOCKED — `api.github.com` connection failure |
+| Paper/MythicMobs runtime verification | NOT RUN — no server/plugin runtime supplied |
+
+The remaining Phase 1 work includes broader translation coverage, GUI/code synchronization tests, and live Paper verification. Phase 2 and Phase 3 have not been started in this pass.
+
 ## Changes made in this pass
 
 - Monaco completion now returns no suggestions when the cursor is inside a YAML/skill-line comment.

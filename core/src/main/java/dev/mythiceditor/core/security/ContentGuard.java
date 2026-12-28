@@ -37,12 +37,19 @@ public final class ContentGuard {
         this(names, java.util.Collections.emptyList());
     }
 
-    public ContentGuard(Collection<String> names, Collection<String> allowedList) {
-        for (String n : names) {
-            if (n != null && !n.isBlank()) restricted.add(n.trim().toLowerCase(Locale.ROOT));
+    public ContentGuard(Collection<?> names, Collection<?> allowedList) {
+        if (names != null) {
+            for (Object o : names) {
+                if (o == null) continue;
+                String n = String.valueOf(o);
+                if (!n.isBlank()) restricted.add(n.trim().toLowerCase(Locale.ROOT));
+            }
         }
-        for (String n : allowedList == null ? java.util.Collections.emptyList() : allowedList) {
-            if (n != null && !n.isBlank()) allowed.add(n.trim().toLowerCase(Locale.ROOT));
+        Collection<?> al = allowedList == null ? java.util.Collections.emptyList() : allowedList;
+        for (Object o : al) {
+            if (o == null) continue;
+            String n = String.valueOf(o);
+            if (!n.isBlank()) allowed.add(n.trim().toLowerCase(Locale.ROOT));
         }
     }
 

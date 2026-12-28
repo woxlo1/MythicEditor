@@ -239,18 +239,17 @@ export function EditorView(props: {
   }
 
   async function gotoDefinition(word: string) {
-    for (const k of ["skill", "mob"] as Kind[]) {
-      if (k === "skill" && !props.names.skills.includes(word)) continue;
-      if (k === "mob" && !props.names.mobs.includes(word)) continue;
-      props.onGotoEntry(k, word);
-      return;
+    const knownKinds: Kind[] = ["skill", "mob", "item", "droptable"];
+    if (props.names.skills.includes(word)) { props.onGotoEntry("skill", word); return; }
+    if (props.names.mobs.includes(word)) { props.onGotoEntry("mob", word); return; }
+    for (const k of knownKinds) {
+      const def = await Api.definition(k, word).catch(() => null);
+      if (def?.found) {
+        props.onGotoEntry(k, word);
+        return;
+      }
     }
-    const def = await Api.definition(props.kind === "mob" ? "skill" : props.kind, word).catch(() => null);
-    if (def?.found) {
-      props.onGotoEntry("skill", word);
-    } else {
-      pushToast("info", `No definition found for '${word}'`);
-    }
+    pushToast("info", `No definition found for '${word}'`);
   }
 
   async function doDelete() {
