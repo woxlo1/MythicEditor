@@ -1,5 +1,11 @@
 # MythicEditor
 
+![Open Demo, edit damage in Flow, change the delay from 10 to 40 ticks and save the YAML](demo.gif)
+
+**Core demo** · Flow edits damage and Timeline updates the wait to 40 ticks (2 seconds at 20 TPS). The final view shows the saved YAML. Recorded locally with the test adapter. Paper casts and ModelEngine playback are unverified.
+
+**Core検証環境** · Flowでダメージを変更し、タイムラインで待機を40tickに設定して保存した画面です。Paperでの発動とModelEngineでの再生は未検証です。
+
 A self-hosted web IDE for [MythicMobs](https://www.mythicmobs.net/) Skills and Mobs, for Paper 1.21.8.
 Run `/mythiceditor` in-game, click the link, and edit your Skills and Mobs in a full browser-based
 editor with MythicMobs-aware autocomplete, hover docs, go-to-definition, diagnostics, and a visual
