@@ -7,6 +7,7 @@
 - Verification: Core suite passed using `gradlew.bat :core:test --offline -PcoreOutput=<unique temp dir>`; Web suite 27/27 passed; production Web build passed. Initial Gradle invocation without the isolated `coreOutput` property could not locate test classes; rerunning with the established test output property passed.
 - The previously open browser tab had an expired session; a fresh one-use Core test link was started for the follow-up UI verification below. This is a test adapter session, not Paper.
 - Follow-up browser verification completed on a fresh local Core/Noop session: created multiple temporary `Skills/demo.yml` revisions, confirmed only that file's backup timestamps appeared, selected a revision and saw the `a=3` → `a=2` diff, staged restore, saved, and reloaded to confirm `a=2` remained. This does not cover concurrent multi-user changes or actual Paper permissions/runtime.
+- With autosave enabled in the same disposable browser project, changed the value to `a=9`, confirmed autosave reached Saved, restored the earlier `a=2` backup, and confirmed it autosaved to Saved. The UI showed `a=2`; this verifies autosave/restore ordering in the Core test session only.
 - Next: implement and test the independent runtime test-request UI/backend boundary, then continue timeline/YAML and Phase 1 diagnostics/localization. Paper/MythicMobs/ModelEngine runtime jars are unavailable, so live cast and model compatibility remain unverified.
 
 ## Current handoff follow-up — 2026-12-27
