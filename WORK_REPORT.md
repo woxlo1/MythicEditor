@@ -5,13 +5,14 @@
 - Reviewed the handoff instructions and Phase 1 reference image. The image is treated as a UI/layout reference, not as authoritative MythicMobs syntax.
 - Added a shared web locale layer in `web/src/lib/i18n.ts` with Japanese/English switching, browser-language fallback, and localStorage persistence.
 - Added the locale selector to the top bar and translated the main navigation, editor section, autosave label, permission notice, loading state, logout, and session-expiry screen.
+- Added client-side syntax diagnostics for tab indentation, unclosed quotes, and unbalanced `{}` / `[]` blocks. Unknown addon keys remain informational rather than being rejected.
 - Existing uncommitted Phase 1 changes were preserved; no merge or reset was performed.
 
 ### Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | PASS — 15 tests |
+| `npm test` | PASS — 16 tests |
 | `npm run build` | PASS — TypeScript check and Vite production build |
 | GitHub open PR query | BLOCKED — `api.github.com` connection failure |
 | Paper/MythicMobs runtime verification | NOT RUN — no server/plugin runtime supplied |

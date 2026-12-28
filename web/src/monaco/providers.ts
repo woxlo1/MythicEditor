@@ -1,6 +1,6 @@
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 import { LANGUAGE_ID } from "./language";
-import { parseContext, findCallSite, isCommentPosition, stripInlineComment, type EditorKind, type ParamOwner } from "./context";
+import { parseContext, findCallSite, isCommentPosition, stripInlineComment, findYamlSyntaxIssues, type EditorKind, type ParamOwner } from "./context";
 import { CatalogIndex, NameIndex } from "./catalogIndex";
 import type { CatalogEntry, CatalogParam } from "../types";
 
@@ -451,6 +451,16 @@ export interface Diagnostic {
 /** Client-side diagnostics: unknown mechanic/targeter/trigger/condition, unresolved Skill/Mob references. */
 export function computeDiagnostics(text: string, kind: EditorKind, ci: CatalogIndex, names: NameIndex): Diagnostic[] {
   const diags: Diagnostic[] = [];
+  for (const issue of findYamlSyntaxIssues(text)) {
+    diags.push({
+      severity: monaco.MarkerSeverity.Error,
+      message: issue.message,
+      startLineNumber: issue.line,
+      startColumn: issue.column,
+      endLineNumber: issue.line,
+      endColumn: issue.column + 1
+    });
+  }
   const lines = text.split("\n");
   let section = "";
   // Works for one entry (line 1 is its name) and for a whole file (several entries): every indent-0 line starts a new entry.

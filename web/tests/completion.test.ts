@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeSkillLine, findCallSite, isCommentPosition, stripInlineComment, parseContext } from "../src/monaco/context";
+import { analyzeSkillLine, findCallSite, isCommentPosition, stripInlineComment, parseContext, findYamlSyntaxIssues } from "../src/monaco/context";
 import { CatalogIndex } from "../src/monaco/catalogIndex";
 import type { Catalog, CatalogEntry, CatalogParam } from "../src/types";
 
@@ -149,4 +149,16 @@ test("whole-file editing: completion context is found inside the 2nd and 3rd ent
   // an entry-name line and a comment line at indent 0 offer nothing
   assert.deepEqual(parseContext(file, file.indexOf("Second:") + 3, "skill"), { area: "none" });
   assert.deepEqual(parseContext(file, "# my sk".length, "skill"), { area: "none" });
+});
+
+test("syntax diagnostics catch malformed YAML/skill delimiters without rejecting addon keys", () => {
+  assert.deepEqual(findYamlSyntaxIssues("Skill:\n  Skills:\n  - damage{amount=1"), [
+    { line: 3, column: 11, message: "Unclosed '{' block." }
+  ]);
+  assert.deepEqual(findYamlSyntaxIssues("Skill:\n\tSkills:\n  - message{m=\"oops}"), [
+    { line: 2, column: 1, message: "Tabs are not valid YAML indentation; use spaces." },
+    { line: 3, column: 15, message: "Unclosed double quote." },
+    { line: 3, column: 12, message: "Unclosed '{' block." }
+  ]);
+  assert.deepEqual(findYamlSyntaxIssues("Skill:\n  CustomAddonKey: value\n  Skills:\n  - damage{color=#AABBCC}"), []);
 });

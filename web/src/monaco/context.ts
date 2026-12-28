@@ -25,6 +25,69 @@ export type EditorKind =
 
 export type ParamOwner = "mechanic" | "targeter" | "condition";
 
+export interface YamlSyntaxIssue {
+  line: number;
+  column: number;
+  message: string;
+}
+
+/**
+ * Finds syntax failures that are safe to detect without a full YAML parser.
+ * MythicMobs skill lines contain their own `{key=value}` DSL, so this scanner
+ * deliberately checks only quote/bracket balance and tab indentation. It does
+ * not reject unknown keys or addon syntax.
+ */
+export function findYamlSyntaxIssues(text: string): YamlSyntaxIssue[] {
+  const issues: YamlSyntaxIssue[] = [];
+  const stack: Array<{ char: "{" | "["; line: number; column: number }> = [];
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  let quote: { char: "'" | '"'; line: number; column: number } | null = null;
+  let escaped = false;
+  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+    const line = lines[lineIndex];
+    const lineNumber = lineIndex + 1;
+    const firstContent = line.search(/\S/);
+    if (firstContent >= 0 && /\t/.test(line.slice(0, firstContent))) {
+      issues.push({ line: lineNumber, column: line.indexOf("\t") + 1, message: "Tabs are not valid YAML indentation; use spaces." });
+    }
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      const prev = i > 0 ? line[i - 1] : "";
+      if (quote) {
+        if (quote.char === '"' && escaped) { escaped = false; continue; }
+        if (quote.char === '"' && c === "\\") { escaped = true; continue; }
+        if (c === quote.char) quote = null;
+        continue;
+      }
+      if (c === "#" && (i === 0 || /\s/.test(prev))) break;
+      if ((c === '"' || c === "'") && (i === 0 || /[\s:=,\[{]/.test(prev))) {
+        quote = { char: c, line: lineNumber, column: i + 1 };
+        continue;
+      }
+      if (c === "{" || c === "[") {
+        stack.push({ char: c, line: lineNumber, column: i + 1 });
+      } else if (c === "}" || c === "]") {
+        const expected = c === "}" ? "{" : "[";
+        const open = stack[stack.length - 1];
+        if (!open || open.char !== expected) {
+          issues.push({ line: lineNumber, column: i + 1, message: `Unexpected '${c}' without a matching '${expected}'.` });
+        } else {
+          stack.pop();
+        }
+      }
+    }
+    if (quote) {
+      issues.push({ line: quote.line, column: quote.column, message: `Unclosed ${quote.char === '"' ? "double" : "single"} quote.` });
+      quote = null;
+      escaped = false;
+    }
+  }
+  for (const open of stack) {
+    issues.push({ line: open.line, column: open.column, message: `Unclosed '${open.char}' block.` });
+  }
+  return issues;
+}
+
 export type Ctx =
   | { area: "topKey" }
   | { area: "topKeyValue"; key: string }
