@@ -143,6 +143,17 @@ table.entries tr:hover td { background: var(--bg-2); }
 .modal .row label { font-size: 12px; color: var(--text-2); }
 .modal .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .modal .diff pre { max-height: 240px; overflow: auto; background: var(--bg-0); padding: 8px; border-radius: 4px; font-family: var(--mono); font-size: 11px; }
+.history-modal { width: 760px; max-width: 95vw; }
+.history-note { color: var(--text-2); font-size: 12px; }
+.history-layout { display: grid; grid-template-columns: 220px 1fr; gap: 10px; min-height: 280px; }
+.history-list { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; }
+.history-list button { text-align: left; background: var(--bg-0); font-size: 12px; }
+.history-list button.selected { border-color: var(--accent); background: var(--accent-dim); }
+.history-list small { display: block; color: var(--text-2); margin-top: 3px; }
+.history-preview { min-width: 0; }
+.history-preview pre { height: 250px; overflow: auto; margin: 0; background: var(--bg-0); padding: 10px; border-radius: 4px; font-family: var(--mono); font-size: 11px; white-space: pre-wrap; }
+.history-meta { color: var(--text-2); font-size: 12px; margin-bottom: 5px; }
+@media (max-width: 680px) { .history-layout { grid-template-columns: 1fr; } .history-list { max-height: 150px; } }
 
 .toast-stack { position: fixed; bottom: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 200; }
 .toast { background: var(--bg-2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 4px; padding: 10px 14px; min-width: 240px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }

@@ -33,6 +33,24 @@ const REFERENCE_URL = "https://git.mythiccraft.io/mythiccraft/MythicMobs/-/wikis
 
 export type Theme = "dark" | "light";
 
+interface LocalHistoryItem {
+  id: string;
+  time: number;
+  label: string;
+  text: string;
+}
+
+function historyKey(kind: Kind, id: string) { return `mythiceditor.history.${kind}.${id}`; }
+function loadLocalHistory(kind: Kind, id: string): LocalHistoryItem[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(historyKey(kind, id)) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((x) => x && typeof x.text === "string").slice(0, 20) : [];
+  } catch { return []; }
+}
+function saveLocalHistory(kind: Kind, id: string, items: LocalHistoryItem[]) {
+  try { localStorage.setItem(historyKey(kind, id), JSON.stringify(items.slice(0, 20))); } catch { /* storage may be unavailable */ }
+}
+
 export function loadTheme(): Theme {
   try {
     return localStorage.getItem("mythiceditor.theme") === "light" ? "light" : "dark";
@@ -87,6 +105,8 @@ export function EditorView(props: {
   const [monacoError, setMonacoError] = useState(false);
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [editorMode, setEditorMode] = useState<"code" | "flow">("code");
+  const [history, setHistory] = useState<LocalHistoryItem[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
     if (mod) return;
@@ -109,6 +129,7 @@ export function EditorView(props: {
         if (cancelled) return;
         setEntry(e);
         setText(e.text);
+        setHistory(loadLocalHistory(props.kind, props.id));
         setSaveState("saved");
         dirtyRef.current = false;
       })
@@ -139,6 +160,14 @@ export function EditorView(props: {
     if (!entry) return;
     setSaveState("saving");
     try {
+      if (text !== entry.text) {
+        const snapshot: LocalHistoryItem = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, time: Date.now(), label: "Before save", text };
+        setHistory((previous) => {
+          const next = [snapshot, ...previous.filter((item) => item.text !== text)].slice(0, 20);
+          saveLocalHistory(props.kind, entry.id, next);
+          return next;
+        });
+      }
       const saved = await Api.update(props.kind, entry.id, text, entry.hash, force);
       setEntry(saved);
       setText(saved.text);
@@ -314,6 +343,9 @@ export function EditorView(props: {
           <button class="mg-btn" onClick={() => setShowHelp(true)}>Help</button>
         </div>
         <div class="mg-group">
+          <button class="mg-btn" onClick={() => setShowHistory(true)} title="ブラウザに保存されたこの項目の編集履歴">History ({history.length})</button>
+        </div>
+        <div class="mg-group">
           <a class="mg-btn" href={REFERENCE_URL} target="_blank" rel="noopener noreferrer" title="MythicMobs Wiki を新しいタブで開く">Reference</a>
         </div>
         <div class="mg-spacer" />
@@ -445,6 +477,20 @@ export function EditorView(props: {
         />
       )}
       {showHelp && <HelpModal onClose={() => setShowHelp(false)} />}
+      {showHistory && (
+        <HistoryModal
+          history={history}
+          currentText={text}
+          onClose={() => setShowHistory(false)}
+          onRestore={(item) => {
+            setText(item.text);
+            dirtyRef.current = true;
+            setSaveState("dirty");
+            setShowHistory(false);
+            pushToast("info", "Restored a local history snapshot. Save to write it to the server.", 5000);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -590,6 +636,30 @@ function HelpModal(props: { onClose: () => void }) {
           Ctrl+Space: 補完 · F12 / Ctrl+クリック: 定義へ移動 · Ctrl+F: 検索 · Alt+↑/↓: 行の移動 · Ctrl+/: コメント切替
         </p>
         <div class="actions"><button class="primary" onClick={props.onClose}>Close</button></div>
+      </div>
+    </div>
+  );
+}
+
+function HistoryModal(props: { history: LocalHistoryItem[]; currentText: string; onClose: () => void; onRestore: (item: LocalHistoryItem) => void }) {
+  const [selected, setSelected] = useState<LocalHistoryItem | null>(props.history[0] ?? null);
+  const changedLines = selected ? selected.text.split("\n").reduce((count, line, index) => count + (line !== props.currentText.split("\n")[index] ? 1 : 0), 0) : 0;
+  return (
+    <div class="modal-backdrop" onClick={(e) => e.target === e.currentTarget && props.onClose()}>
+      <div class="modal history-modal">
+        <h2>Local edit history</h2>
+        <p class="history-note">Snapshots are stored only in this browser for this entry. They are not shared server history.</p>
+        {props.history.length === 0 ? <div class="flow-empty">No saved snapshots yet. Edit and save this entry to create one.</div> : (
+          <div class="history-layout">
+            <div class="history-list">
+              {props.history.map((item) => <button class={selected?.id === item.id ? "selected" : ""} key={item.id} onClick={() => setSelected(item)}>{new Date(item.time).toLocaleString()}<small>{item.label}</small></button>)}
+            </div>
+            <div class="history-preview">
+              {selected ? <><div class="history-meta">{changedLines} changed line(s)</div><pre>{selected.text}</pre></> : <div class="flow-empty">Select a snapshot.</div>}
+            </div>
+          </div>
+        )}
+        <div class="actions"><button onClick={props.onClose}>Close</button>{selected && <button class="primary" onClick={() => props.onRestore(selected)}>Restore selected</button>}</div>
       </div>
     </div>
   );
