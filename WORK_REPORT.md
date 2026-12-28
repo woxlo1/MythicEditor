@@ -143,8 +143,8 @@ The counts above describe the checked-in local catalog and audit state. The 303/
 
 - Extended the rig sampler to evaluate Blockbench `catmullrom` and `bezier` segments while retaining Three.js linear/slerp sampling for linear segments and supporting step keys in mixed tracks.
 - Bezier sampling uses per-axis time/value handles, with linear default handles when they are omitted. Added regression tests for Catmull-Rom curvature, explicit Bezier handles, default Bezier handles and existing backwards step/linear scrubbing.
-- Browser verification with the supplied griffin model was blocked: the only live editor tab at `127.0.0.1:58210` showed an expired session and required a fresh in-game `/mythiceditor` link. No session was refreshed or bypassed.
-- The supplied local `griffin.bbmodel` was parsed directly by the rig module: 993 cube elements, 78 bones, 31 clips and 56,293 keyframes were accepted; the file contains linear and step interpolation. Its texture is not embedded, so texture rendering could not be checked from this asset. The rig reported `External / missing texture` as expected when supplied textures are omitted from the headless check.
+- In the earlier pass, the available editor tab had an expired session. The fresh Core preview session and griffin browser verification are recorded below.
+- The supplied local `griffin.bbmodel` was parsed directly by the rig module: 993 cube elements, 78 bones, 31 clips and 56,293 keyframes were accepted; the file contains linear and step interpolation. Correction after browser inspection: its 256×256 texture named `griffinboss.png` is embedded as a data URI. No external texture file is required.
 - Paper/ModelEngine parity remains unverified. The `RigStage` range and particle overlays remain illustrative markers, not MythicMobs-derived geometry or particle simulation. Expressions and non-numeric key values remain unsupported and are surfaced as warnings.
 - Latest Web verification: `npm test` PASS (32 tests); `npm run build` PASS (TypeScript check and Vite production build).
 - Core verification: `:core:test --offline --rerun-tasks` PASS; this includes external-save conflict, two-editor stale-save and stale-history-restore conflict cases. This remains adapter/unit coverage, not a two-user Paper session.
@@ -159,3 +159,20 @@ The counts above describe the checked-in local catalog and audit state. The 303/
 3. Expand the game test UI beyond the current saved-skill cast as the authenticated player at their current location; Mob selection, custom target/location, runtime result capture and Paper/MythicMobs execution need implementation or an available runtime.
 4. Continue Phase 1 catalog/translation and diagnostics audit; the bundled catalog audit still lists unresolved source entries and has no exhaustive live official-doc verification.
 5. Improve attack-volume and particle previews using actual effect parameters and clearer unsupported-feature states.
+
+## Follow-up browser verification: griffin, Flow, and concurrent sessions
+
+- Started the repository's existing `:core:flowPreview` server (Core plus `NoopMythicAdapter`, not Paper) and opened two freshly issued tickets in separate host-only browser sessions (`127.0.0.1` and `localhost`). Both UI headers showed distinct test users, LocalTester and SecondTester.
+- Loaded the supplied griffin model through the Model screen. The UI showed 993 cube elements, its embedded `griffinboss.png` texture, the nested outliner and 31 animation choices. In browser playback, `idle` (6 seconds) and `attack_1` (1.8 seconds) both advanced; pause and manual seek to 2.5 seconds worked. The 3D preview rendered the textured model. No external texture was needed.
+- Opened the same Demo skill in both sessions. Tester A changed the mechanic argument from `a=2` to `a=3`; tester B changed it to `a=4`. After A saved, B's save showed `File changed externally` and displayed A's server version. Cancelling kept B's full `a=4` draft in the Flow input.
+- Enabled auto-save for tester B, changed the draft to `a=5`, and waited for the debounce. Auto-save surfaced the same external-change conflict and retained the `a=5` local draft; it did not silently overwrite A's version.
+- In tester A, changed the Flow timeline delay from 10 to 20 ticks, saved, returned to the skill list, reopened the skill, and confirmed Flow showed `delay 20` while Timeline showed 20 ticks (1 second). This verifies a Core test-server save/reopen, not MythicMobs runtime timing.
+- Switched the same screen Japanese → English → Japanese; navigation, autosave, timeline labels and skill-test text changed with the locale.
+- The user-visible geometry was rendered, but no Blockbench screenshot comparison or ModelEngine/Paper runtime comparison was made. The preview's particle/range guides remain illustrative.
+- The isolated Core server and test data were temporary and have been stopped; no application code or test fixture was changed during this browser verification pass.
+
+### Browser follow-up remaining
+
+1. Exercise browser history restore and the server backup restore against another session's intervening edit; this pass verified save conflicts and auto-save conflicts but did not drive the history/restore UI in two sessions.
+2. Repeat model comparison against Blockbench and ModelEngine/Paper when a safe comparison setup and plugin runtime are available.
+3. Extend the game-test UI to Mob choice, target player and execution location. Current UI only casts a saved skill as the authenticated player at their current location; the Core test server has no MythicMobs and cannot validate game execution.
