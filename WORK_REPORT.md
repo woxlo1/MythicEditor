@@ -44,8 +44,8 @@ The remaining Phase 1 work includes broader translation coverage, GUI/code synch
 | TypeScript/TSX syntax transpile | PASS | 19 files transpiled with global TypeScript; syntax diagnostics: 0 |
 | Comment regression checks | PASS | 5 direct Node assertions against the compiled context module |
 | Catalog audit | INCOMPLETE (expected non-zero) | `python3 tools/catalog/audit_catalog.py`; name-count comparisons match configured reference values, but 865 entries remain unresolved and no live official index count was observed |
-| Web test suite | BLOCKED | `tsx` package unavailable; npm dependency installation did not complete in this environment |
-| Full TypeScript typecheck / production web build | BLOCKED | Front-end packages such as Preact, Monaco and D3 are not installed; this is not a successful build |
+| Web test suite | SUPERSEDED | The 2026-12-27 follow-up ran `npm test` successfully; the older blocked result is retained as historical context |
+| Full TypeScript typecheck / production web build | SUPERSEDED | The 2026-12-27 follow-up ran `npm run build` successfully; the older blocked result is retained as historical context |
 | Gradle tests / plugin build | BLOCKED | Gradle wrapper could not download Gradle 8.8: `UnknownHostException: services.gradle.org` |
 | Lint | NOT CONFIGURED | No lint script is defined in `web/package.json` |
 | ZIP integrity | To be checked at packaging time | See delivery verification in the conversation |
