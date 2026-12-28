@@ -25,6 +25,7 @@
 - Added preview-only circle/box/sphere range overlays and particle markers with explicit non-authoritative behavior warnings.
 - Added animation selection, playback toggle, and scrubber state to the model preview; bone deformation remains explicitly unsupported.
 - Added display of embedded `data:image/*` textures from `.bbmodel` files; external URLs and uploads remain intentionally unsupported.
+- Extracted bbmodel parsing, animation-name, bounds, and safe embedded-texture logic into a testable module. Added three focused regression tests; Web suite is now 19/19.
 - Added permission-gated Dashboard actions for project rescans and MythicMobs reloads, including busy-state protection and visible success/failure results.
 - Existing uncommitted Phase 1 changes were preserved; no merge or reset was performed.
 
