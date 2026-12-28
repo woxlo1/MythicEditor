@@ -38,7 +38,13 @@ function replaceLines(text: string, lines: string[]): string {
 export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex; readOnly: boolean; onChange: (value: string) => void }) {
   const nodes = useMemo(() => readNodes(props.value, props.catalogIndex), [props.value, props.catalogIndex]);
   const [newMechanic, setNewMechanic] = useState(props.catalogIndex.mechanics[0]?.name ?? "");
+  const [mode, setMode] = useState<"flow" | "timeline">("flow");
   const lines = () => props.value.replace(/\r\n/g, "\n").split("\n");
+
+  function delayTicks(body: string): number {
+    const match = /(?:^|[\s{;])delay(?:=|\s+)(\d+)/i.exec(body);
+    return match ? Math.max(0, Number(match[1])) : 0;
+  }
 
   function move(index: number, direction: -1 | 1) {
     if (props.readOnly) return;
@@ -79,20 +85,44 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
     <div class="skill-flow" aria-label="Skill flow editor">
       <div class="skill-flow-header">
         <div>
-          <h3>Skill flow</h3>
-          <p>Each card maps to one existing YAML skill line. Unsupported syntax is kept as a Raw node.</p>
+          <h3>{mode === "flow" ? "Skill flow" : "Estimated timeline"}</h3>
+          <p>{mode === "flow" ? "Each card maps to one existing YAML skill line. Unsupported syntax is kept as a Raw node." : "Only explicit delay values are plotted. This is a preview, not a guarantee of server tick timing."}</p>
         </div>
-        {!props.readOnly && (
-          <div class="skill-flow-add">
-            <select value={newMechanic} onChange={(e) => setNewMechanic((e.target as HTMLSelectElement).value)}>
-              {props.catalogIndex.mechanics.slice(0, 200).map((m) => <option value={m.name} key={m.name}>{m.name}</option>)}
-            </select>
-            <button class="primary" onClick={add}>Add node</button>
+        <div class="skill-flow-tools">
+          <div class="flow-mode-tabs">
+            <button class={mode === "flow" ? "active" : ""} onClick={() => setMode("flow")}>Flow</button>
+            <button class={mode === "timeline" ? "active" : ""} onClick={() => setMode("timeline")}>Timeline</button>
           </div>
-        )}
+          {!props.readOnly && mode === "flow" && (
+            <div class="skill-flow-add">
+              <select value={newMechanic} onChange={(e) => setNewMechanic((e.target as HTMLSelectElement).value)}>
+                {props.catalogIndex.mechanics.slice(0, 200).map((m) => <option value={m.name} key={m.name}>{m.name}</option>)}
+              </select>
+              <button class="primary" onClick={add}>Add node</button>
+            </div>
+          )}
+        </div>
       </div>
       {nodes.length === 0 ? (
         <div class="flow-empty">No editable `Skills:` list was found. Use Code view to inspect the original YAML.</div>
+      ) : mode === "timeline" ? (
+        <div class="skill-timeline">
+          <div class="timeline-scale"><span>0 ticks</span><span>Explicit delays accumulate left to right</span></div>
+          {(() => {
+            let tick = 0;
+            return nodes.map((node, index) => {
+              const delay = delayTicks(node.body);
+              const start = tick;
+              tick += delay;
+              const width = Math.max(12, delay * 4);
+              return <div class="timeline-row" key={node.lineIndex}>
+                <span class="timeline-label">{index + 1}. {node.body.split(/[\s{]/)[0] || "empty"}</span>
+                <div class="timeline-track"><div class={"timeline-bar " + (node.supported ? "supported" : "raw")} style={{ marginLeft: `${start * 4}px`, width: `${width}px` }} title={`${start} ticks${delay ? ` + ${delay} delay` : ""}`} /></div>
+                <span class="timeline-tick">{start}t</span>
+              </div>;
+            });
+          })()}
+        </div>
       ) : (
         <div class="skill-flow-list">
           {nodes.map((node, index) => (
