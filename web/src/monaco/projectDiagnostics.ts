@@ -24,7 +24,7 @@ export function computeProjectDiagnostics(text: string, kind: EditorKind, ci: Ca
     const trimmed = line.trim();
     if (!trimmed) continue;
     if (indent === 0) { section = ""; continue; }
-    if (indent <= 2) {
+    if (indent <= 2 && !trimmed.startsWith("-")) {
       const key = /^([A-Za-z0-9_]+)\s*:/.exec(trimmed)?.[1]?.toLowerCase() ?? "";
       section = key;
       if (kind === "mob" && key === "type") {
@@ -35,7 +35,7 @@ export function computeProjectDiagnostics(text: string, kind: EditorKind, ci: Ca
       }
       continue;
     }
-    if (kind !== "mob" || section !== "skills" || indent <= 2 || !trimmed.startsWith("-")) continue;
+    if (kind !== "mob" || section !== "skills" || indent < 2 || !trimmed.startsWith("-")) continue;
     const refs = [...trimmed.matchAll(/\b(?:skill|metaskill):([A-Za-z0-9_.-]+)/gi)];
     for (const match of refs) {
       const id = match[1];

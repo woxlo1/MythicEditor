@@ -5,6 +5,7 @@ import { setSkillParameter } from "../lib/skillParameter";
 
 interface SkillNode {
   lineIndex: number;
+  sectionIndex: number;
   raw: string;
   body: string;
   supported: boolean;
@@ -14,18 +15,19 @@ function readNodes(text: string, catalog: CatalogIndex): SkillNode[] {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
   const nodes: SkillNode[] = [];
   let inSkills = false;
+  let sectionIndex = -1;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const indent = (line.match(/^\s*/) ?? [""])[0].length;
     const section = /^\s{2}(Skills|OnCooldownSkill|FailedConditionsSkill)\s*:/.exec(line);
-    if (section) { inSkills = true; continue; }
-    if (indent <= 2 && line.trim() !== "") inSkills = false;
+    if (section) { inSkills = true; sectionIndex = i; continue; }
+    if (indent <= 2 && line.trim() !== "" && !/^\s*-\s/.test(line)) inSkills = false;
     if (!inSkills) continue;
     const item = /^([ \t]*)-\s?(.*)$/.exec(line);
-    if (!item || indent <= 2) continue;
+    if (!item || indent < 2) continue;
     const body = item[2];
     const name = body.match(/^([A-Za-z][A-Za-z0-9_:.-]*)/)?.[1] ?? "";
-    nodes.push({ lineIndex: i, raw: line, body, supported: !!name && !!catalog.mechanic(name.split(":").pop() ?? name) });
+    nodes.push({ lineIndex: i, sectionIndex, raw: line, body, supported: !!name && !!catalog.mechanic(name.split(":").pop() ?? name) });
   }
   return nodes;
 }
@@ -52,7 +54,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
   function move(index: number, direction: -1 | 1) {
     if (props.readOnly) return;
     const target = index + direction;
-    if (target < 0 || target >= nodes.length) return;
+    if (target < 0 || target >= nodes.length || nodes[index].sectionIndex !== nodes[target].sectionIndex) return;
     const next = lines();
     const a = nodes[index].lineIndex;
     const b = nodes[target].lineIndex;
@@ -187,7 +189,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
                   </div>;
                 })()}
               </div>
-              {!props.readOnly && <div class="flow-node-actions"><button onClick={(e) => { e.stopPropagation(); move(index, -1); }} disabled={index === 0}>↑</button><button onClick={(e) => { e.stopPropagation(); move(index, 1); }} disabled={index === nodes.length - 1}>↓</button><button onClick={(e) => { e.stopPropagation(); duplicate(index); }} title="Duplicate node">⧉</button><button class="danger" onClick={(e) => { e.stopPropagation(); remove(index); }} title="Delete node">×</button></div>}
+              {!props.readOnly && <div class="flow-node-actions"><button onClick={(e) => { e.stopPropagation(); move(index, -1); }} disabled={index === 0 || nodes[index - 1]?.sectionIndex !== node.sectionIndex}>↑</button><button onClick={(e) => { e.stopPropagation(); move(index, 1); }} disabled={index === nodes.length - 1 || nodes[index + 1]?.sectionIndex !== node.sectionIndex}>↓</button><button onClick={(e) => { e.stopPropagation(); duplicate(index); }} title="Duplicate node">⧉</button><button class="danger" onClick={(e) => { e.stopPropagation(); remove(index); }} title="Delete node">×</button></div>}
               {index < nodes.length - 1 && <div class="flow-connector" aria-hidden="true">↓</div>}
             </div>
           ))}

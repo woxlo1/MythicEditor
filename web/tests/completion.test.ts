@@ -173,4 +173,6 @@ test("mob diagnostics warn about missing skill references but keep custom mob ty
   assert.equal(diagnostics.some((d) => d.severity === "info" && d.message.includes("MyAddonBoss")), true);
   assert.equal(diagnostics.some((d) => d.severity === "warning" && d.message.includes("MissingSkill")), true);
   assert.equal(diagnostics.some((d) => d.severity === "warning" && d.message.includes("KnownSkill")), false);
+  const indentless = computeProjectDiagnostics("Boss:\n  Skills:\n  - skill:MissingSkill @Self", "mob", ci, names);
+  assert.equal(indentless.some((d) => d.severity === "warning" && d.message.includes("MissingSkill")), true);
 });
