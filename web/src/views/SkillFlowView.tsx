@@ -2,6 +2,7 @@ import { h } from "preact";
 import { useMemo, useState } from "preact/hooks";
 import { CatalogIndex } from "../monaco/catalogIndex";
 import { setSkillParameter } from "../lib/skillParameter";
+import { isSafeFlowLine } from "../lib/flowSafety";
 
 interface SkillNode {
   lineIndex: number;
@@ -9,6 +10,7 @@ interface SkillNode {
   raw: string;
   body: string;
   supported: boolean;
+  safe: boolean;
 }
 
 function readNodes(text: string, catalog: CatalogIndex): SkillNode[] {
@@ -30,7 +32,7 @@ function readNodes(text: string, catalog: CatalogIndex): SkillNode[] {
     if (indent !== itemIndent) continue;
     const body = item[2];
     const name = body.match(/^([A-Za-z][A-Za-z0-9_:.-]*)/)?.[1] ?? "";
-    nodes.push({ lineIndex: i, sectionIndex, raw: line, body, supported: !!name && !!catalog.mechanic(name.split(":").pop() ?? name) });
+    nodes.push({ lineIndex: i, sectionIndex, raw: line, body, safe: isSafeFlowLine(lines, i), supported: !!name && !!catalog.mechanic(name.split(":").pop() ?? name) });
   }
   return nodes;
 }
@@ -57,7 +59,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
   function move(index: number, direction: -1 | 1) {
     if (props.readOnly) return;
     const target = index + direction;
-    if (target < 0 || target >= nodes.length || nodes[index].sectionIndex !== nodes[target].sectionIndex) return;
+    if (target < 0 || target >= nodes.length || nodes[index].sectionIndex !== nodes[target].sectionIndex || !nodes[index].safe || !nodes[target].safe) return;
     const next = lines();
     const a = nodes[index].lineIndex;
     const b = nodes[target].lineIndex;
@@ -66,7 +68,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
   }
 
   function duplicate(index: number) {
-    if (props.readOnly) return;
+    if (props.readOnly || !nodes[index].safe) return;
     const node = nodes[index];
     const next = lines();
     next.splice(node.lineIndex + 1, 0, next[node.lineIndex]);
@@ -75,7 +77,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
   }
 
   function remove(index: number) {
-    if (props.readOnly) return;
+    if (props.readOnly || !nodes[index].safe) return;
     const node = nodes[index];
     const next = lines();
     next.splice(node.lineIndex, 1);
@@ -84,7 +86,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
   }
 
   function edit(index: number, body: string) {
-    if (props.readOnly) return;
+    if (props.readOnly || !nodes[index].safe) return;
     const next = lines();
     const current = next[nodes[index].lineIndex];
     const indent = (current.match(/^\s*/) ?? [""])[0];
@@ -99,7 +101,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
   }
 
   function updateParameter(index: number, names: string[], value: string) {
-    if (props.readOnly) return;
+    if (props.readOnly || !nodes[index].safe) return;
     const node = nodes[index];
     const next = lines();
     const current = next[node.lineIndex];
@@ -120,10 +122,11 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
     const next = lines();
     const last = nodes[nodes.length - 1];
     if (last) {
+      if (!last.safe) { setParameterError("Cannot add after complex YAML. Use Code view."); return; }
       const indent = (next[last.lineIndex].match(/^\s*/) ?? ["    "])[0];
       next.splice(last.lineIndex + 1, 0, `${indent}- ${newMechanic}`);
     } else {
-      const section = next.findIndex((line) => /^\s{2}(Skills|OnCooldownSkill|FailedConditionsSkill)\s*:/.test(line));
+      const section = next.findIndex((line) => /^\s{2}(Skills|OnCooldownSkill|FailedConditionsSkill)\s*:\s*(?:#.*)?$/.test(line));
       if (section < 0) return;
       next.splice(section + 1, 0, `    - ${newMechanic}`);
     }
@@ -152,6 +155,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
           )}
         </div>
       </div>
+      {parameterError && <div role="alert" class="flow-empty">{parameterError}</div>}
       {nodes.length === 0 ? (
         <div class="flow-empty">No editable `Skills:` list was found. Use Code view to inspect the original YAML.</div>
       ) : mode === "timeline" ? (
@@ -179,8 +183,9 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
               <div class="flow-node-index">{index + 1}</div>
               <div class="flow-node-body">
                 <div class="flow-node-title"><span>{node.supported ? "Mechanic" : "Raw"}</span><code>{node.body.split(/[\s{]/)[0] || "empty"}</code></div>
-                <input value={node.body} disabled={props.readOnly} onInput={(e) => edit(index, (e.target as HTMLInputElement).value)} aria-label={`Skill node ${index + 1}`} />
-                {selected === index && node.supported && (() => {
+                <input value={node.body} disabled={props.readOnly || !node.safe} onInput={(e) => edit(index, (e.target as HTMLInputElement).value)} aria-label={`Skill node ${index + 1}`} />
+                {!node.safe && <div class="flow-params-title">Complex or commented item: edit in Code view.</div>}
+                {selected === index && node.supported && node.safe && (() => {
                   const name = node.body.match(/^([A-Za-z][A-Za-z0-9_:.-]*)/)?.[1] ?? "";
                   const entry = props.catalogIndex.mechanic(name.split(":").pop() ?? name);
                   const params = props.catalogIndex.paramsFor("mechanic", entry).slice(0, 8);
@@ -192,7 +197,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
                   </div>;
                 })()}
               </div>
-              {!props.readOnly && <div class="flow-node-actions"><button onClick={(e) => { e.stopPropagation(); move(index, -1); }} disabled={index === 0 || nodes[index - 1]?.sectionIndex !== node.sectionIndex}>↑</button><button onClick={(e) => { e.stopPropagation(); move(index, 1); }} disabled={index === nodes.length - 1 || nodes[index + 1]?.sectionIndex !== node.sectionIndex}>↓</button><button onClick={(e) => { e.stopPropagation(); duplicate(index); }} title="Duplicate node">⧉</button><button class="danger" onClick={(e) => { e.stopPropagation(); remove(index); }} title="Delete node">×</button></div>}
+              {!props.readOnly && <div class="flow-node-actions"><button onClick={(e) => { e.stopPropagation(); move(index, -1); }} disabled={!node.safe || index === 0 || !nodes[index - 1]?.safe || nodes[index - 1]?.sectionIndex !== node.sectionIndex}>↑</button><button onClick={(e) => { e.stopPropagation(); move(index, 1); }} disabled={!node.safe || index === nodes.length - 1 || !nodes[index + 1]?.safe || nodes[index + 1]?.sectionIndex !== node.sectionIndex}>↓</button><button onClick={(e) => { e.stopPropagation(); duplicate(index); }} disabled={!node.safe} title="Duplicate node">⧉</button><button class="danger" onClick={(e) => { e.stopPropagation(); remove(index); }} disabled={!node.safe} title="Delete node">×</button></div>}
               {index < nodes.length - 1 && <div class="flow-connector" aria-hidden="true">↓</div>}
             </div>
           ))}

@@ -4,6 +4,9 @@
 
 ### Latest safety follow-up
 
+- Flow now disables edits, reorder, duplicate and delete on list items adjacent to ambiguous comments or containing nested/multiline content; insertion after such an item is also refused. A focused safety-classification test was added. This is conservative and does not establish full lossless editing or browser save/reload verification.
+- `npm test`: 23 passed; `npm run build`: passed. The Core test adapter and HTTP server have no ready-to-run standalone entry point; an isolated browser test harness and Paper/ModelEngine runtime checks remain outstanding.
+
 - Flow no longer treats deeper nested list items as independent nodes within a skill section. Nested/multiline list item moves, duplication and deletion remain unsafe and need dedicated handling before claiming lossless GUI editing.
 - Environment review: `EditorHttpServer` and `NoopMythicAdapter` exist, but no standalone development-server entry point was located; authentication normally requires a ticket issued from the Paper plugin. No Paper/MythicMobs server was started and no browser save/reload verification was performed in this pass. Next: build an isolated test harness using the existing Core and temporary fixture files, then verify Flow through the browser.
 
