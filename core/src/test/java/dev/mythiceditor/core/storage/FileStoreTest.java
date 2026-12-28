@@ -189,6 +189,36 @@ class FileStoreTest {
     }
 
     @Test
+    void twoEditorsCannotSilentlyOverwriteEachOther() throws Exception {
+        Files.writeString(tmp.resolve("Skills/Two.yml"), TWO_ENTRIES);
+        index.scan();
+        FileStore.FileDoc editorA = store.readFile("Skills/Two.yml");
+        FileStore.FileDoc editorB = store.readFile("Skills/Two.yml");
+        store.saveFile("Skills/Two.yml", editorA.text().replace("amount=1", "amount=11"), editorA.hash(), false, "editor-a");
+
+        StoreException conflict = assertThrows(StoreException.class, () -> store.saveFile("Skills/Two.yml",
+            editorB.text().replace("amount=2", "amount=22"), editorB.hash(), false, "editor-b"));
+        assertEquals("conflict", conflict.code());
+        assertTrue(String.valueOf(conflict.extra().get("server")).contains("amount=11"));
+        assertTrue(Files.readString(tmp.resolve("Skills/Two.yml")).contains("amount=11"));
+        assertFalse(Files.readString(tmp.resolve("Skills/Two.yml")).contains("amount=22"));
+    }
+
+    @Test
+    void restoringAnOldSnapshotAfterAnotherEditorSavedIsAConflict() throws Exception {
+        Files.writeString(tmp.resolve("Skills/Two.yml"), TWO_ENTRIES);
+        index.scan();
+        FileStore.FileDoc staleEditor = store.readFile("Skills/Two.yml");
+        FileStore.FileDoc otherEditor = store.readFile("Skills/Two.yml");
+        store.saveFile("Skills/Two.yml", otherEditor.text().replace("amount=1", "amount=55"), otherEditor.hash(), false, "editor-b");
+
+        StoreException conflict = assertThrows(StoreException.class, () -> store.saveFile("Skills/Two.yml",
+            staleEditor.text(), staleEditor.hash(), false, "editor-a-restore"));
+        assertEquals("conflict", conflict.code());
+        assertTrue(Files.readString(tmp.resolve("Skills/Two.yml")).contains("amount=55"));
+    }
+
+    @Test
     void wholeFileSaveRefusesToBreakValidYaml() throws Exception {
         Files.writeString(tmp.resolve("Skills/Two.yml"), TWO_ENTRIES);
         index.scan();

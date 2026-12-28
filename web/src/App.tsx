@@ -161,6 +161,7 @@ export function App() {
                   kind={open.kind}
                   id={open.id}
                   canEdit={session.permissions.edit}
+                  canTest={session.permissions.test}
                   catalogIndex={catalogIndex}
                   names={namesRef.current}
                   autosave={autosave}

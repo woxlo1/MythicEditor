@@ -160,6 +160,7 @@ public final class EditorHttpServer {
         r.on("GET", "/api/graph", api::graph);
         r.on("GET", "/api/changes", api::changes);
         r.on("GET", "/api/backups", api::backups);
+        r.on("POST", "/api/test/skill", api::testSkill);
         r.on("POST", "/api/rescan", api::rescan);
         r.on("POST", "/api/reload", api::reload);
         r.on("GET", "/api/admin/sessions", api::adminSessions);

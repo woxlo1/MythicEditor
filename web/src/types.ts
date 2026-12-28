@@ -5,6 +5,7 @@ export interface Permissions {
   edit: boolean;
   reload: boolean;
   admin: boolean;
+  test: boolean;
 }
 
 export interface SessionInfo {

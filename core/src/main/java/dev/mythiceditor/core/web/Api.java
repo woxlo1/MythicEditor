@@ -64,6 +64,7 @@ final class Api {
         m.put("edit", core.perms.has(ctx.playerId(), "mythiceditor.edit"));
         m.put("reload", core.perms.has(ctx.playerId(), "mythiceditor.reload"));
         m.put("admin", core.perms.has(ctx.playerId(), "mythiceditor.admin"));
+        m.put("test", core.perms.has(ctx.playerId(), "mythiceditor.test"));
         return m;
     }
 
@@ -295,6 +296,28 @@ final class Api {
     void rescan(Ctx ctx) throws IOException {
         var c = core.core.watcher.rescanNow();
         ctx.sendJson(200, Map.of("changed", c.size(), "indexVersion", core.core.index.version()));
+    }
+
+    void testSkill(Ctx ctx) throws IOException {
+        if (!core.perms.has(ctx.playerId(), "mythiceditor.test"))
+            throw new HttpEx(403, "forbidden", "Missing permission mythiceditor.test");
+        if (!core.core.mythic.isPresent() || !core.core.mythic.isReady())
+            throw new HttpEx(409, "unavailable", "MythicMobs is not ready");
+        var runner = core.core.skillTestRunner;
+        if (runner == null) throw new HttpEx(503, "unavailable", "Live skill testing is unavailable in this environment");
+        String skill = Json.str(ctx.bodyJson(core.core.settings.maxRequestBytes), "skill");
+        if (skill == null || !skill.matches("[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}"))
+            throw new HttpEx(400, "bad_request", "Skill id is invalid");
+        try {
+            core.core.store.read(Kinds.SKILL, skill);
+            var result = runner.castAsPlayer(ctx.playerId(), skill);
+            ctx.sendJson(result.dispatched() ? 200 : 409, Map.of("dispatched", result.dispatched(), "message", result.message(),
+                "skill", skill, "caster", ctx.session.playerName(), "location", "current player location"));
+        } catch (StoreException ex) {
+            throw new HttpEx(404, "missing", "Skill was not found in the current MythicMobs files");
+        } catch (RuntimeException ex) {
+            throw new HttpEx(500, "test_failed", "Could not dispatch the MythicMobs test cast");
+        }
     }
 
     // ---- reload / admin ----------------------------------------------------------------------------

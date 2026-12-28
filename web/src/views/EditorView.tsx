@@ -5,8 +5,10 @@ import type { EntryFull, Kind } from "../types";
 import { ApiError, ConflictInfo } from "../types";
 import { CatalogIndex, NameIndex } from "../monaco/catalogIndex";
 import { pushToast } from "../lib/toast";
+import { draftChangedSinceSave } from "../lib/saveRace";
 import type { Diagnostic } from "../monaco/providers";
 import { SkillFlowView } from "./SkillFlowView";
+import { useLocale } from "../lib/i18n";
 import type * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 
 // Monaco is ~2 MB: it lives in its own chunk that is only fetched when an entry is opened (and prefetched by App
@@ -79,6 +81,7 @@ export function EditorView(props: {
   kind: Kind;
   id: string;
   canEdit: boolean;
+  canTest?: boolean;
   catalogIndex: CatalogIndex | null;
   names: NameIndex;
   onGotoEntry: (kind: Kind, id: string) => void;
@@ -91,6 +94,7 @@ export function EditorView(props: {
 }) {
   const [entry, setEntry] = useState<EntryFull | null>(null);
   const [text, setText] = useState("");
+  const textRef = useRef("");
   const [loading, setLoading] = useState(true);
   const [saveState, setSaveState] = useState<"saved" | "dirty" | "saving" | "error">("saved");
   const [conflict, setConflict] = useState<ConflictInfo | null>(null);
@@ -107,6 +111,10 @@ export function EditorView(props: {
   const [editorMode, setEditorMode] = useState<"code" | "flow">("code");
   const [history, setHistory] = useState<LocalHistoryItem[]>([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [testResult, setTestResult] = useState("");
+  const [testing, setTesting] = useState(false);
+  const [confirmTest, setConfirmTest] = useState(false);
+  const { t } = useLocale();
 
   useEffect(() => {
     if (mod) return;
@@ -128,6 +136,7 @@ export function EditorView(props: {
       .then((e) => {
         if (cancelled) return;
         setEntry(e);
+        textRef.current = e.text;
         setText(e.text);
         setHistory(loadLocalHistory(props.kind, props.id));
         setSaveState("saved");
@@ -151,6 +160,7 @@ export function EditorView(props: {
   }, [theme, loading, mod]);
 
   function updateText(next: string) {
+    textRef.current = next;
     setText(next);
     dirtyRef.current = true;
     setSaveState("dirty");
@@ -158,25 +168,30 @@ export function EditorView(props: {
 
   async function save(force = false) {
     if (!entry) return;
+    const submitted = textRef.current;
     setSaveState("saving");
     try {
-      if (text !== entry.text) {
-        const snapshot: LocalHistoryItem = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, time: Date.now(), label: "Before save", text };
+      if (submitted !== entry.text) {
+        const snapshot: LocalHistoryItem = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, time: Date.now(), label: "Before save", text: submitted };
         setHistory((previous) => {
-          const next = [snapshot, ...previous.filter((item) => item.text !== text)].slice(0, 20);
+          const next = [snapshot, ...previous.filter((item) => item.text !== submitted)].slice(0, 20);
           saveLocalHistory(props.kind, entry.id, next);
           return next;
         });
       }
-      const saved = await Api.update(props.kind, entry.id, text, entry.hash, force);
+      const saved = await Api.update(props.kind, entry.id, submitted, entry.hash, force);
       setEntry(saved);
-      setText(saved.text);
-      dirtyRef.current = false;
-      setSaveState("saved");
+      const newerDraft = draftChangedSinceSave(submitted, textRef.current);
+      if (!newerDraft) {
+        textRef.current = saved.text;
+        setText(saved.text);
+      }
+      dirtyRef.current = newerDraft;
+      setSaveState(newerDraft ? "dirty" : "saved");
       setConflict(null);
       if (saved.id !== entry.id) props.onRenamed(saved.id);
       if (saved.warnings.length) saved.warnings.forEach((w) => pushToast("info", w, 8000));
-      pushToast("success", `Saved ${saved.id}`, 2000);
+      pushToast(newerDraft ? "info" : "success", newerDraft ? `Saved earlier changes; newer edits remain unsaved (${saved.id})` : `Saved ${saved.id}`, 3000);
     } catch (e: any) {
       if (e instanceof ApiError && e.body.code === "conflict") {
         setConflict(e.body as unknown as ConflictInfo);
@@ -185,6 +200,20 @@ export function EditorView(props: {
       }
       setSaveState("error");
       pushToast("error", e?.body?.message ?? e?.message ?? "Save failed");
+    }
+  }
+
+  async function runSkillTest() {
+    if (props.kind !== "skill" || !props.canTest || testing) return;
+    setTesting(true);
+    setTestResult("");
+    try {
+      const result = await Api.testSkill(entry?.id ?? props.id);
+      setTestResult(`${result.message} · caster ${result.caster} · current player location`);
+    } catch (error: any) {
+      setTestResult(error?.body?.message ?? error?.message ?? "Skill test failed");
+    } finally {
+      setTesting(false);
     }
   }
 
@@ -333,6 +362,7 @@ export function EditorView(props: {
         </div>
         <div class="mg-group">
           <button class="mg-btn" onClick={download} title={`${entry.id}.yml としてダウンロード`}>Download</button>
+          {props.kind === "skill" && props.canTest && <button class="mg-btn" onClick={() => setConfirmTest(true)} disabled={testing || saveState !== "saved"} title={t("saveBeforeTest")}>{testing ? t("testingSkill") : t("testSkill")}</button>}
         </div>
         {props.onOpenFile && (
           <div class="mg-group">
@@ -404,6 +434,7 @@ export function EditorView(props: {
       )}
 
       <div class="editor-body">
+        {testResult && <div role="status" style={{ padding: "6px 12px", color: "var(--text-1)", fontSize: 12 }}>{testResult}</div>}
         <div class="editor-main">
           {editorMode === "flow" && props.kind === "skill" && props.catalogIndex ? (
             <SkillFlowView value={text} catalogIndex={props.catalogIndex} readOnly={!editable} onChange={updateText} />
@@ -430,6 +461,7 @@ export function EditorView(props: {
           conflict={conflict}
           myText={text}
           onReload={() => {
+            textRef.current = conflict.server.text;
             setText(conflict.server.text);
             setEntry({ ...entry, text: conflict.server.text, hash: conflict.server.hash });
             setConflict(null);
@@ -441,6 +473,14 @@ export function EditorView(props: {
           onCancel={() => setConflict(null)}
         />
       )}
+      {confirmTest && <ConfirmModal
+        title={t("testSkill")}
+        body={`${entry.id} · ${t("confirmTestSkill")}`}
+        confirmLabel={t("testSkill")}
+        danger
+        onCancel={() => setConfirmTest(false)}
+        onConfirm={() => { setConfirmTest(false); void runSkillTest(); }}
+      />}
       {showDelete && (
         <ConfirmModal
           title={`Delete ${entry.id}?`}
@@ -483,6 +523,7 @@ export function EditorView(props: {
           currentText={text}
           onClose={() => setShowHistory(false)}
           onRestore={(item) => {
+            textRef.current = item.text;
             setText(item.text);
             dirtyRef.current = true;
             setSaveState("dirty");

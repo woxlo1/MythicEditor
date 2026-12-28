@@ -91,6 +91,7 @@ export const Api = {
   backups: (path?: string) => request<{ items: string[] }>("GET", "/api/backups" + (path ? "?" + new URLSearchParams({listPath:path}) : "")),
   rescan: () => request<{ changed: number; indexVersion: number }>("POST", "/api/rescan"),
   reload: () => request<{ ok: boolean }>("POST", "/api/reload"),
+  testSkill: (skill: string) => request<{dispatched:boolean; message:string; skill:string; caster:string; location:string}>("POST", "/api/test/skill", {skill}),
 
   adminSessions: () => request<{ items: { playerId: string; playerName: string; createdAt: number; lastSeen: number; token: string }[] }>(
     "GET", "/api/admin/sessions"

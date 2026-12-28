@@ -29,6 +29,7 @@ import dev.mythiceditor.core.web.CloudflareDeployer;
 import dev.mythiceditor.core.web.RelayClient;
 import dev.mythiceditor.core.web.RelayState;
 import dev.mythiceditor.core.web.SessionManager;
+import dev.mythiceditor.core.web.SkillTestRunner;
 
 /**
  * Wires every backend component together and owns the process-wide resources (thread pool, HTTP server,
@@ -50,6 +51,7 @@ public final class EditorCore implements AutoCloseable {
     public final RateLimiter writeLimiter;
     public final RateLimiter loginLimiter;
     public final MythicAdapter mythic;
+    public final SkillTestRunner skillTestRunner;
     public final ScheduledExecutorService scheduler;
     private final EditorHttpServer http;
     private final Logger log;
@@ -57,9 +59,15 @@ public final class EditorCore implements AutoCloseable {
 
     public EditorCore(EditorSettings settings, Path mythicFolder, MythicAdapter mythic, PermissionChecker perms,
                        MainThreadRunner mainThread, Logger log, String bootMessage) throws IOException {
+        this(settings, mythicFolder, mythic, perms, mainThread, log, bootMessage, null);
+    }
+
+    public EditorCore(EditorSettings settings, Path mythicFolder, MythicAdapter mythic, PermissionChecker perms,
+                       MainThreadRunner mainThread, Logger log, String bootMessage, SkillTestRunner skillTestRunner) throws IOException {
         this.settings = settings;
         this.log = log;
         this.mythic = mythic;
+        this.skillTestRunner = skillTestRunner;
 
         ThreadFactory tf = r -> {
             Thread t = new Thread(r, "MythicEditor-Worker");

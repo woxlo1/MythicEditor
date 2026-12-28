@@ -17,6 +17,9 @@ permissions:
   mythiceditor.edit:
     description: Create, edit, duplicate and delete Skills/Mobs (powerful - only for people you trust)
     default: op
+  mythiceditor.test:
+    description: Run a MythicMobs test cast as the authenticated player
+    default: op
   mythiceditor.reload:
     description: Trigger a MythicMobs reload from the editor
     default: op

@@ -16,6 +16,7 @@ import dev.mythiceditor.core.mythic.NoopMythicAdapter;
 import dev.mythiceditor.core.service.EditorCore;
 import dev.mythiceditor.platform.BukkitMainThreadRunner;
 import dev.mythiceditor.platform.BukkitPermissionChecker;
+import dev.mythiceditor.platform.BukkitSkillTestRunner;
 import dev.mythiceditor.platform.PlayerQuitListener;
 import dev.mythiceditor.platform.ReflectiveMythicAdapter;
 
@@ -161,7 +162,7 @@ public final class MythicEditorPlugin extends JavaPlugin {
         try {
             BukkitMainThreadRunner runner = new BukkitMainThreadRunner(this);
             created = new EditorCore(s, mythicFolder, mythic, new BukkitPermissionChecker(runner), runner,
-                getLogger(), "MythicEditor v" + getPluginMeta().getVersion());
+                getLogger(), "MythicEditor v" + getPluginMeta().getVersion(), new BukkitSkillTestRunner(runner));
             created.start();
         } catch (IOException e) {
             getLogger().log(Level.SEVERE, "MythicEditor failed to start its web server.", e);

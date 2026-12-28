@@ -27,6 +27,8 @@ const messages = {
     ready: "ready", loadedNotReady: "loaded, not ready", notFound: "not found", version: "Version", editorVersion: "Editor", autosaveStatus: "Autosave",
     onEvery: "On (every", inactivity: "of inactivity)", offByDefault: "Off by default", rescanFiles: "Rescan files", reloadMythic: "Reload MythicMobs",
     scanning: "Scanning…", reloading: "Reloading…", rescanned: "Rescanned project", changed: "changed", reloaded: "MythicMobs reloaded successfully", noChanges: "No changes yet.", by: "by",
+    testSkill: "Test in game", testingSkill: "Testing…", saveBeforeTest: "Save your edits before testing. This runs as you at your current location.",
+    confirmTestSkill: "Run this Skill test as you at your current location? Skill effects can change the game world.",
   },
   ja: {
     dashboard: "ダッシュボード", skills: "スキル", mobs: "Mob", files: "ファイル", graph: "関係グラフ",
@@ -37,6 +39,8 @@ const messages = {
     ready: "準備完了", loadedNotReady: "読み込み済み・未準備", notFound: "未検出", version: "バージョン", editorVersion: "エディター", autosaveStatus: "自動保存",
     onEvery: "有効（", inactivity: "操作停止後）", offByDefault: "初期状態は無効", rescanFiles: "ファイルを再スキャン", reloadMythic: "MythicMobsをリロード",
     scanning: "スキャン中…", reloading: "リロード中…", rescanned: "プロジェクトを再スキャンしました", changed: "件変更", reloaded: "MythicMobsをリロードしました", noChanges: "変更はありません。", by: "実行者",
+    testSkill: "ゲーム内でテスト", testingSkill: "テスト中…", saveBeforeTest: "テスト前に保存してください。自分の現在地で実行します。",
+    confirmTestSkill: "自分をCasterとして現在地でSkillをテストしますか？Skillの効果でゲーム内の状態が変わる場合があります。",
   },
 } as const;
 

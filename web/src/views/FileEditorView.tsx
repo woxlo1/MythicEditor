@@ -5,6 +5,7 @@ import type { EntrySummary, FileFull, Kind } from "../types";
 import { ApiError, ConflictInfo } from "../types";
 import { CatalogIndex, NameIndex } from "../monaco/catalogIndex";
 import { pushToast } from "../lib/toast";
+import { draftChangedSinceSave } from "../lib/saveRace";
 import { ConflictModal, ConfirmModal, Theme, downloadYml, loadMonaco, loadTheme } from "./EditorView";
 import type * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 
@@ -47,6 +48,7 @@ export function FileEditorView(props: {
   const historyRequest = useRef(0);
   const [preview, setPreview] = useState<{stamp:string; text:string} | null>(null);
   const [text, setText] = useState("");
+  const textRef = useRef("");
   const [loading, setLoading] = useState(true);
   const [saveState, setSaveState] = useState<"saved" | "dirty" | "saving" | "error">("saved");
   const [conflict, setConflict] = useState<ConflictInfo | null>(null);
@@ -88,6 +90,7 @@ export function FileEditorView(props: {
       .then((f) => {
         if (cancelled) return;
         setDoc(f);
+        textRef.current = f.text;
         setText(f.text);
         setSaveState("saved");
         dirtyRef.current = false;
@@ -126,6 +129,7 @@ export function FileEditorView(props: {
   }
 
   function updateText(next: string) {
+    textRef.current = next;
     setText(next);
     dirtyRef.current = true;
     setSaveState("dirty");
@@ -133,17 +137,22 @@ export function FileEditorView(props: {
 
   async function save(force = false) {
     if (!doc) return;
+    const submitted = textRef.current;
     setSaveState("saving");
     try {
-      const saved = await Api.saveFile(doc.file, text, doc.hash, force);
+      const saved = await Api.saveFile(doc.file, submitted, doc.hash, force);
       setDoc(saved);
       // the server normalises the end of the file (exactly one trailing newline); show what is really on disk
-      setText(saved.text);
-      dirtyRef.current = false;
-      setSaveState("saved");
+      const newerDraft = draftChangedSinceSave(submitted, textRef.current);
+      if (!newerDraft) {
+        textRef.current = saved.text;
+        setText(saved.text);
+      }
+      dirtyRef.current = newerDraft;
+      setSaveState(newerDraft ? "dirty" : "saved");
       setConflict(null);
       saved.warnings.forEach((w) => pushToast("info", w, 8000));
-      pushToast("success", `Saved ${saved.file}`, 2000);
+      pushToast(newerDraft ? "info" : "success", newerDraft ? `Saved earlier changes; newer edits remain unsaved (${saved.file})` : `Saved ${saved.file}`, 3000);
       loadEntries(saved.file, saved.kind);
     } catch (e: any) {
       if (e instanceof ApiError && e.body.code === "conflict") {
@@ -214,6 +223,7 @@ export function FileEditorView(props: {
     Api.file(props.path)
       .then((f) => {
         setDoc(f);
+        textRef.current = f.text;
         setText(f.text);
         setSaveState("saved");
         dirtyRef.current = false;
@@ -375,6 +385,7 @@ export function FileEditorView(props: {
           conflict={conflict}
           myText={text}
           onReload={() => {
+            textRef.current = conflict.server.text;
             setText(conflict.server.text);
             setDoc({ ...doc, text: conflict.server.text, hash: conflict.server.hash });
             setConflict(null);
