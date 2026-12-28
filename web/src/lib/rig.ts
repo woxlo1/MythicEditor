@@ -9,10 +9,11 @@ const vec = (v: unknown, fallback = 0) => {
 };
 const radians = Math.PI / 180;
 
-// Interpolation belongs to the outgoing key. Keep the default sampler for
-// ordinary segments, including quaternion slerp, within mixed tracks.
-function applySteps(track:T.KeyframeTrack, frames:Data[]) {
-  if (!frames.some(f=>f.interpolation==="step")) return;
+// Interpolation belongs to the outgoing Blockbench key. Preserve Three's
+// default (including quaternion slerp) for linear segments and handle the
+// numeric Blockbench curves explicitly for mixed tracks.
+function applyBbInterpolation(track:T.KeyframeTrack, frames:Data[], values:number[][], rotation:boolean) {
+  if (!frames.some(f=>["step","catmullrom","bezier"].includes(f.interpolation))) return;
   const factory = track as unknown as {createInterpolant:(buffer?:Float32Array)=>T.Interpolant};
   const create = factory.createInterpolant.bind(track);
   factory.createInterpolant = buffer => {
@@ -25,7 +26,52 @@ function applySteps(track:T.KeyframeTrack, frames:Data[]) {
         if(track.times[mid]<=time) lo=mid+1;
         else hi=mid;
       }
-      return sample(frames[lo-1]?.interpolation==="step" ? track.times[lo-1] : time);
+      const segment=lo-1;
+      if(segment<0 || segment>=frames.length-1) return sample(time);
+      const frame=frames[segment];
+      if(frame.interpolation==="step") return sample(track.times[segment]);
+      if(frame.interpolation!=="catmullrom" && frame.interpolation!=="bezier") return sample(time);
+
+      const t0=track.times[segment], t1=track.times[segment+1], dt=t1-t0;
+      if(!(dt>0)) return sample(time);
+      const out=sample(time) as unknown as Float32Array;
+      const progress=Math.max(0,Math.min(1,(time-t0)/dt));
+      const componentCount=rotation?3:track.getValueSize();
+      const curve:number[]=[];
+      for(let axis=0;axis<componentCount;axis++) {
+        const p1=values[segment][axis], p2=values[segment+1][axis];
+        if(frame.interpolation==="catmullrom") {
+          const previous=segment>0?segment-1:segment;
+          const next=segment+2<values.length?segment+2:segment+1;
+          const timePrevious=track.times[previous], timeNext=track.times[next];
+          const m1=previous===segment?(p2-p1):(p2-values[previous][axis])*dt/(t1-timePrevious);
+          const m2=next===segment+1?(p2-p1):(values[next][axis]-p1)*dt/(timeNext-t0);
+          const u=progress, u2=u*u, u3=u2*u;
+          curve.push((2*u3-3*u2+1)*p1+(u3-2*u2+u)*m1+(-2*u3+3*u2)*p2+(u3-u2)*m2);
+          continue;
+        }
+        const leftFrame=frames[segment+1];
+        const rightTime=Array.isArray(frame.bezier_right_time)?Number(frame.bezier_right_time[axis]??dt/3):dt/3;
+        const leftTime=Array.isArray(leftFrame.bezier_left_time)?Number(leftFrame.bezier_left_time[axis]??-dt/3):-dt/3;
+        const rightValue=Array.isArray(frame.bezier_right_value)?Number(frame.bezier_right_value[axis]??(p2-p1)/3):(p2-p1)/3;
+        const leftValue=Array.isArray(leftFrame.bezier_left_value)?Number(leftFrame.bezier_left_value[axis]??-(p2-p1)/3):-(p2-p1)/3;
+        const x1=Math.max(0,Math.min(dt,rightTime)), x2=Math.max(0,Math.min(dt,dt+leftTime));
+        const y1=p1+rightValue, y2=p2+leftValue;
+        const cubic=(a:number,b:number,c:number,d:number,u:number)=>{
+          const v=1-u; return v*v*v*a+3*v*v*u*b+3*v*u*u*c+u*u*u*d;
+        };
+        let low=0, high=1;
+        for(let iteration=0;iteration<20;iteration++) {
+          const mid=(low+high)/2;
+          if(cubic(0,x1,x2,dt,mid)<time-t0) low=mid; else high=mid;
+        }
+        curve.push(cubic(p1,y1,y2,p2,(low+high)/2));
+      }
+      if(rotation) {
+        const q=new T.Quaternion().setFromEuler(new T.Euler(curve[0],curve[1],curve[2],"ZYX"));
+        out.set(q.toArray());
+      } else out.set(curve);
+      return out;
     };
     return sampler;
   };
@@ -101,22 +147,29 @@ export function rig(model: BbModel, images: (T.Texture | null)[]) {
         const keys = (animator.keyframes ?? []).filter((f:Data)=>f.channel === channel).sort((a:Data,b:Data)=>a.time-b.time);
         if (!keys.length) continue;
         const values:number[] = [];
+        const sourceValues:number[][]=[];
         for (const frame of keys) {
-          if (frame.interpolation && !["linear","step"].includes(frame.interpolation)) warnings.add("Approximated: "+frame.interpolation);
+          if (frame.interpolation && !["linear","step","catmullrom","bezier"].includes(frame.interpolation)) warnings.add("Unsupported interpolation: "+frame.interpolation);
           const point = frame.data_points[0];
           const axes = ["x","y","z"].map(k=>Number(point[k] ?? (channel==="scale"?1:0)));
           if (!axes.every(Number.isFinite) || !Number.isFinite(frame.time)) { warnings.add("Expression / invalid key"); break; }
           const value = vec(axes);
+          let source: T.Vector3;
           if (channel === "rotation") {
             const angles = value.multiplyScalar(radians).add(new T.Vector3(bone.rotation.x,bone.rotation.y,bone.rotation.z));
+            source=angles;
             values.push(...new T.Quaternion().setFromEuler(new T.Euler(angles.x,angles.y,angles.z,"ZYX")).toArray());
-          } else values.push(...(channel==="position"?value.add(bone.position):value.multiply(bone.scale)).toArray());
+          } else {
+            source=channel==="position"?value.add(bone.position):value.multiply(bone.scale);
+            values.push(...source.toArray());
+          }
+          sourceValues.push(source.toArray());
         }
         const rotation = channel === "rotation";
         if (values.length !== keys.length*(rotation?4:3)) continue;
         const Track = rotation ? T.QuaternionKeyframeTrack : T.VectorKeyframeTrack;
         const track = new Track(bone.uuid+"."+(rotation?"quaternion":channel),keys.map((f:Data)=>f.time),values);
-        applySteps(track,keys);
+        applyBbInterpolation(track,keys,sourceValues,rotation);
         tracks.push(track);
       }
     }

@@ -138,3 +138,21 @@ The counts above describe the checked-in local catalog and audit state. The 303/
 5. Add end-to-end Monaco provider tests for actual suggestion ranges, replacement behavior, diagnostics and version-specific metadata.
 
 **Overall status: partial improvement delivered; the requested complete official-doc audit and full project build are not complete.**
+
+## Follow-up: bbmodel interpolation and edit race safeguards
+
+- Extended the rig sampler to evaluate Blockbench `catmullrom` and `bezier` segments while retaining Three.js linear/slerp sampling for linear segments and supporting step keys in mixed tracks.
+- Bezier sampling uses per-axis time/value handles, with linear default handles when they are omitted. Added regression tests for Catmull-Rom curvature, explicit Bezier handles, default Bezier handles and existing backwards step/linear scrubbing.
+- Browser verification with the supplied griffin model was blocked: the only live editor tab at `127.0.0.1:58210` showed an expired session and required a fresh in-game `/mythiceditor` link. No session was refreshed or bypassed.
+- The supplied local `griffin.bbmodel` was parsed directly by the rig module: 993 cube elements, 78 bones, 31 clips and 56,293 keyframes were accepted; the file contains linear and step interpolation. Its texture is not embedded, so texture rendering could not be checked from this asset. The rig reported `External / missing texture` as expected when supplied textures are omitted from the headless check.
+- Paper/ModelEngine parity remains unverified. The `RigStage` range and particle overlays remain illustrative markers, not MythicMobs-derived geometry or particle simulation. Expressions and non-numeric key values remain unsupported and are surfaced as warnings.
+- Latest Web verification: `npm test` PASS (32 tests); `npm run build` PASS (TypeScript check and Vite production build).
+- Existing save-race protection preserves newer local text when an earlier save returns; Core tests cover stale writes and restoring an older snapshot after another editor has saved. A true two-user browser run remains blocked in one browser profile because the editor session cookie is shared; use two isolated browser profiles plus two valid tickets to verify that path end to end.
+
+### Remaining actionable work
+
+1. Complete a real two-user browser race and restore test with isolated browser profiles and valid editor tickets; test auto-save against the same race.
+2. Browser-test Flow, timeline and bbmodel manual seeking with a valid session; compare supported animations with Blockbench/ModelEngine and record observed differences.
+3. Expand the game test UI beyond the current saved-skill cast as the authenticated player at their current location; Mob selection, custom target/location, runtime result capture and Paper/MythicMobs execution need implementation or an available runtime.
+4. Continue Phase 1 catalog/translation and diagnostics audit; the bundled catalog audit still lists unresolved source entries and has no exhaustive live official-doc verification.
+5. Improve attack-volume and particle previews using actual effect parameters and clearer unsupported-feature states.

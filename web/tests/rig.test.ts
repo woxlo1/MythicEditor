@@ -30,6 +30,43 @@ test("mixed step and linear keys survive backwards scrubbing",()=>{
     assert.equal(bones.get("b")!.position.x,x);
   }
 });
+test("catmullrom keyframes curve between neighboring positions",()=>{
+  const {root,bones,clips,warnings}=rig({outliner:[{uuid:"b",children:[]}],animations:[{
+    name:"curve",length:3,animators:{b:{keyframes:[0,1,2,3].map((time)=>({
+      time,channel:"position",interpolation:time===1?"catmullrom":"linear",data_points:[{x:[0,1,1,0][time]}]
+    }))}}
+  }]},[]);
+  const mixer=new AnimationMixer(root);
+  mixer.clipAction(clips.get("curve")!).play();
+  mixer.setTime(1.5);
+  assert.ok(Math.abs(bones.get("b")!.position.x-1.125)<1e-5);
+  assert.equal(warnings.size,0);
+});
+test("bezier keyframes honor time and value handles",()=>{
+  const {root,bones,clips,warnings}=rig({outliner:[{uuid:"b",children:[]}],animations:[{
+    name:"bezier",length:1,animators:{b:{keyframes:[
+      {time:0,channel:"position",interpolation:"bezier",data_points:[{x:0}],bezier_right_time:[0.25,0,0],bezier_right_value:[2,0,0]},
+      {time:1,channel:"position",data_points:[{x:1}],bezier_left_time:[-0.25,0,0],bezier_left_value:[-2,0,0]}
+    ]}}
+  }]},[]);
+  const mixer=new AnimationMixer(root);
+  mixer.clipAction(clips.get("bezier")!).play();
+  mixer.setTime(0.25);
+  assert.ok(Math.abs(bones.get("b")!.position.x-0.723507)<1e-4);
+  assert.equal(warnings.size,0);
+});
+test("bezier keys without explicit handles remain linear",()=>{
+  const {root,bones,clips}=rig({outliner:[{uuid:"b",children:[]}],animations:[{
+    name:"bezier-default",length:1,animators:{b:{keyframes:[
+      {time:0,channel:"position",interpolation:"bezier",data_points:[{x:0}]},
+      {time:1,channel:"position",data_points:[{x:1}]}
+    ]}}
+  }]},[]);
+  const mixer=new AnimationMixer(root);
+  mixer.clipAction(clips.get("bezier-default")!).play();
+  mixer.setTime(0.25);
+  assert.ok(Math.abs(bones.get("b")!.position.x-0.25)<1e-5);
+});
 test("hidden bounding cubes do not obscure the visible model",()=>{
   const {root}=rig({elements:[{from:[0,0,0],to:[1,1,1]},{visibility:false,from:[-100,0,0],to:[100,100,100]} as any]},[]);
   assert.equal(root.children.length,1);
