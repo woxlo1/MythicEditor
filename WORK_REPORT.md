@@ -7,6 +7,7 @@
 - Added the locale selector to the top bar and translated the main navigation, editor section, autosave label, permission notice, loading state, logout, and session-expiry screen.
 - Added client-side syntax diagnostics for tab indentation, unclosed quotes, and unbalanced `{}` / `[]` blocks. Unknown addon keys remain informational rather than being rejected.
 - Added an in-editor diagnostics panel with severity counts, locations, and click-to-jump navigation in addition to Monaco markers.
+- Added the first Phase 2 slice: a Skill `Flow` view that maps existing `Skills:` list lines to editable cards, supports safe reordering and adding catalog mechanics, and preserves unsupported lines as Raw nodes.
 - Existing uncommitted Phase 1 changes were preserved; no merge or reset was performed.
 
 ### Verification
@@ -18,7 +19,7 @@
 | GitHub open PR query | BLOCKED — `api.github.com` connection failure |
 | Paper/MythicMobs runtime verification | NOT RUN — no server/plugin runtime supplied |
 
-The remaining Phase 1 work includes broader translation coverage, GUI/code synchronization tests, and live Paper verification. Phase 2 and Phase 3 have not been started in this pass.
+The remaining Phase 1 work includes broader translation coverage, GUI/code synchronization tests, and live Paper verification. Phase 2 currently has only the basic Skill Flow slice; timeline, runtime test execution, history, and Phase 3 are not complete.
 
 ## Changes made in this pass
 

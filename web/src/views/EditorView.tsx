@@ -6,6 +6,7 @@ import { ApiError, ConflictInfo } from "../types";
 import { CatalogIndex, NameIndex } from "../monaco/catalogIndex";
 import { pushToast } from "../lib/toast";
 import type { Diagnostic } from "../monaco/providers";
+import { SkillFlowView } from "./SkillFlowView";
 import type * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 
 // Monaco is ~2 MB: it lives in its own chunk that is only fetched when an entry is opened (and prefetched by App
@@ -85,6 +86,7 @@ export function EditorView(props: {
   const [mod, setMod] = useState<MonacoModule | null>(monacoModule);
   const [monacoError, setMonacoError] = useState(false);
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
+  const [editorMode, setEditorMode] = useState<"code" | "flow">("code");
 
   useEffect(() => {
     if (mod) return;
@@ -274,6 +276,12 @@ export function EditorView(props: {
     <div class={"editor-shell mg " + theme}>
       <div class="mg-toolbar">
         <div class="mg-group">
+          {props.kind === "skill" && <>
+            <button class={"mg-btn " + (editorMode === "code" ? "active" : "")} onClick={() => setEditorMode("code")}>Code</button>
+            <button class={"mg-btn " + (editorMode === "flow" ? "active" : "")} onClick={() => setEditorMode("flow")}>Flow</button>
+          </>}
+        </div>
+        <div class="mg-group">
           {editable && (
             <button class="mg-btn" onClick={() => save(false)} disabled={saveState === "saving"} title="Ctrl+S">Save</button>
           )}
@@ -365,7 +373,9 @@ export function EditorView(props: {
 
       <div class="editor-body">
         <div class="editor-main">
-          {!mod ? (
+          {editorMode === "flow" && props.kind === "skill" && props.catalogIndex ? (
+            <SkillFlowView value={text} catalogIndex={props.catalogIndex} readOnly={!editable} onChange={updateText} />
+          ) : !mod ? (
             <div class="center-screen">{monacoError ? "エディターの読み込みに失敗しました。ページを再読み込みしてください。" : "エディターを読み込み中…"}</div>
           ) : (
           <mod.MonacoEditor
