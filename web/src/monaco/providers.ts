@@ -461,6 +461,7 @@ function computeLegacyParameterDiagnostics(text: string, kind: EditorKind, ci: C
   const diags: Diagnostic[] = [];
   const lines = text.split("\n");
   let section = "";
+  let listIndent: number | undefined;
   // Works for one entry (line 1 is its name) and for a whole file (several entries): every indent-0 line starts a new entry.
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i];
@@ -473,7 +474,8 @@ function computeLegacyParameterDiagnostics(text: string, kind: EditorKind, ci: C
       section = "";
       continue;
     }
-    if (indent === 2) {
+    if (indent === 2 && !trimmed.startsWith("- ")) {
+      listIndent = undefined;
       const km = /^([A-Za-z0-9_]+)\s*:/.exec(trimmed);
       if (km) section = km[1].toLowerCase();
       if (kind === "mob" && /^Type\s*:\s*([^#\s]+)/i.test(trimmed)) {
@@ -487,6 +489,10 @@ function computeLegacyParameterDiagnostics(text: string, kind: EditorKind, ci: C
       continue;
     }
     if (!trimmed.startsWith("-")) continue;
+    if (section === "skills") {
+      listIndent ??= indent;
+      if (indent !== listIndent) continue;
+    }
     const body = trimmed.replace(/^-\s?/, "");
     const col = raw.indexOf(body) + 1;
 

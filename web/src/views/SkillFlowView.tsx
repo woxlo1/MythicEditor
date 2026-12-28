@@ -134,20 +134,20 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
     <div class="skill-flow" aria-label="Skill flow editor">
       <div class="skill-flow-header">
         <div>
-          <h3>{mode === "flow" ? "Skill flow" : "Estimated timeline"}</h3>
-          <p>{mode === "flow" ? "Each card maps to one existing YAML skill line. Unsupported syntax is kept as a Raw node." : "Only explicit delay values are plotted. This is a preview, not a guarantee of server tick timing."}</p>
+          <h3>{mode === "flow" ? (ja ? "スキルの流れ" : "Skill flow") : (ja ? "推定タイムライン" : "Estimated timeline")}</h3>
+          <p>{mode === "flow" ? (ja ? "各カードはYAMLのスキル行に対応します。Rawは未対応の構文です。" : "Each card maps to one YAML skill line. Unsupported syntax is kept as Raw.") : (ja ? "数値の delay 行だけを集計します。実際の発動時刻はサーバーで確認してください。" : "Only numeric delay lines are plotted. Verify timing on the server.")}</p>
         </div>
         <div class="skill-flow-tools">
           <div class="flow-mode-tabs">
             <button class={mode === "flow" ? "active" : ""} onClick={() => setMode("flow")}>Flow</button>
-            <button class={mode === "timeline" ? "active" : ""} onClick={() => setMode("timeline")}>Timeline</button>
+            <button class={mode === "timeline" ? "active" : ""} onClick={() => setMode("timeline")}>{ja ? "タイムライン" : "Timeline"}</button>
           </div>
           {!props.readOnly && mode === "flow" && (
             <div class="skill-flow-add">
               <select value={newMechanic} onChange={(e) => setNewMechanic((e.target as HTMLSelectElement).value)}>
                 {props.catalogIndex.mechanics.slice(0, 200).map((m) => <option value={m.name} key={m.name}>{m.name}</option>)}
               </select>
-              <button class="primary" onClick={add}>Add node</button>
+              <button class="primary" onClick={add}>{ja ? "ノード追加" : "Add node"}</button>
             </div>
           )}
         </div>
@@ -157,7 +157,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
         <div class="flow-empty">No editable `Skills:` list was found. Use Code view to inspect the original YAML.</div>
       ) : mode === "timeline" ? (
         <div class="skill-timeline">
-          <div class="timeline-scale"><span>0 ticks</span><span>Explicit delays accumulate left to right</span></div>
+          <div class="timeline-scale"><span>0 ticks</span><span>{ja ? "待機時間はセクションごとに累積します" : "Delays accumulate within each section"}</span></div>
           {(() => {
             let tick = 0;
             return nodes.map((node, index) => {
@@ -197,7 +197,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
                   const params = props.catalogIndex.paramsFor("mechanic", entry).slice(0, 8);
                   if (!entry || params.length === 0) return null;
                   return <div class="flow-params">
-                    <div class="flow-params-title">Known parameters</div>
+                    <div class="flow-params-title">{ja ? "既知のパラメーター" : "Known parameters"}</div>
                     {parameterError && <div role="alert" class="flow-params-title">{parameterError}</div>}
                     {params.map((param) => <label key={param.names[0]}><span>{param.names[0]} <small>{param.type}</small></span><input value={parameterValue(node.body, param.names)} disabled={props.readOnly} placeholder={param.default || "optional"} onClick={(e) => e.stopPropagation()} onInput={(e) => updateParameter(index, param.names, (e.target as HTMLInputElement).value)} /></label>)}
                   </div>;
