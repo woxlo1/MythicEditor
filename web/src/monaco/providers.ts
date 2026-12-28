@@ -456,19 +456,9 @@ export function computeDiagnostics(text: string, kind: EditorKind, ci: CatalogIn
   return [...base, ...computeLegacyParameterDiagnostics(text, kind, ci, names)];
 }
 
-/* Legacy mechanic-parameter diagnostics remain below for the Monaco-backed validation path. */
+/* Catalog-backed mechanic, condition, and targeter parameter diagnostics. */
 function computeLegacyParameterDiagnostics(text: string, kind: EditorKind, ci: CatalogIndex, names: NameIndex): Diagnostic[] {
   const diags: Diagnostic[] = [];
-  for (const issue of findYamlSyntaxIssues(text)) {
-    diags.push({
-      severity: monaco.MarkerSeverity.Error,
-      message: issue.message,
-      startLineNumber: issue.line,
-      startColumn: issue.column,
-      endLineNumber: issue.line,
-      endColumn: issue.column + 1
-    });
-  }
   const lines = text.split("\n");
   let section = "";
   // Works for one entry (line 1 is its name) and for a whole file (several entries): every indent-0 line starts a new entry.

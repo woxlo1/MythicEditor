@@ -27,6 +27,7 @@
 - Added display of embedded `data:image/*` textures from `.bbmodel` files; external URLs and uploads remain intentionally unsupported.
 - Extracted bbmodel parsing, animation-name, bounds, and safe embedded-texture logic into a testable module. Added three focused regression tests; Web suite is now 19/19.
 - Added Mob diagnostics for unresolved `skill:` / `metaskill:` references and informational notices for custom or unindexed Mob `Type` values. Added regression coverage; Web suite is now 20/20.
+- Moved structural and Mob-reference diagnostics into a Monaco-independent module, avoiding duplicate YAML syntax markers while preserving catalog-parameter checks in the editor provider.
 - Added permission-gated Dashboard actions for project rescans and MythicMobs reloads, including busy-state protection and visible success/failure results.
 - Existing uncommitted Phase 1 changes were preserved; no merge or reset was performed.
 
