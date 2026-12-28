@@ -1,0 +1,309 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "free"
+  },
+  "name": "Beacon",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "textures": [
+    {
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4UqGbZ3GHQerkrv9XAgAtiwbcy5QsqAAAAABJRU5ErkJggg=="
+    }
+  ],
+  "elements": [
+    {
+      "uuid": "cube0",
+      "from": [
+        -4,
+        0,
+        -4
+      ],
+      "to": [
+        4,
+        4,
+        4
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "uuid": "cube1",
+      "from": [
+        3,
+        5,
+        -2
+      ],
+      "to": [
+        9,
+        9,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ],
+  "outliner": [
+    {
+      "name": "Base",
+      "uuid": "base",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "children": [
+        "cube0",
+        {
+          "name": "Arm",
+          "uuid": "arm",
+          "origin": [
+            0,
+            4,
+            0
+          ],
+          "children": [
+            "cube1"
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": [
+    {
+      "name": "Swing",
+      "length": 2,
+      "loop": "loop",
+      "animators": {
+        "base": {
+          "type": "bone",
+          "keyframes": [
+            {
+              "time": 0,
+              "channel": "rotation",
+              "interpolation": "linear",
+              "data_points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0
+                }
+              ]
+            },
+            {
+              "time": 1,
+              "channel": "rotation",
+              "interpolation": "linear",
+              "data_points": [
+                {
+                  "x": 0,
+                  "y": 90,
+                  "z": 0
+                }
+              ]
+            },
+            {
+              "time": 2,
+              "channel": "rotation",
+              "interpolation": "linear",
+              "data_points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0
+                }
+              ]
+            }
+          ]
+        },
+        "arm": {
+          "type": "bone",
+          "keyframes": [
+            {
+              "time": 0,
+              "channel": "position",
+              "interpolation": "linear",
+              "data_points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0
+                }
+              ]
+            },
+            {
+              "time": 1,
+              "channel": "position",
+              "interpolation": "linear",
+              "data_points": [
+                {
+                  "x": 0,
+                  "y": 4,
+                  "z": 0
+                }
+              ]
+            },
+            {
+              "time": 2,
+              "channel": "position",
+              "interpolation": "linear",
+              "data_points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0
+                }
+              ]
+            },
+            {
+              "time": 0,
+              "channel": "scale",
+              "interpolation": "linear",
+              "data_points": [
+                {
+                  "x": 1,
+                  "y": 1,
+                  "z": 1
+                }
+              ]
+            },
+            {
+              "time": 1,
+              "channel": "scale",
+              "interpolation": "linear",
+              "data_points": [
+                {
+                  "x": 2,
+                  "y": 1,
+                  "z": 1
+                }
+              ]
+            },
+            {
+              "time": 2,
+              "channel": "scale",
+              "interpolation": "linear",
+              "data_points": [
+                {
+                  "x": 1,
+                  "y": 1,
+                  "z": 1
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

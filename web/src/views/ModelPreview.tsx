@@ -1,3 +1,4 @@
+import { RigStage } from "./RigStage";
 import { Fragment, h } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { bbAnimationNames, bbModelBounds, embeddedBbTextures, isBbObject, parseBbModel, type BbModel } from "../lib/bbmodel";
@@ -22,17 +23,8 @@ export function ModelPreview() {
   const [rangeType, setRangeType] = useState<"none" | "circle" | "box" | "sphere">("none");
   const [rangeSize, setRangeSize] = useState(5);
   const [particles, setParticles] = useState(false);
-  const animationNames = model ? bbAnimationNames(model) : [];
-  const [selectedAnimation, setSelectedAnimation] = useState("");
-  const [animationTime, setAnimationTime] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!playing) return;
-    const timer = window.setInterval(() => setAnimationTime((value) => value >= 100 ? 0 : value + 1), 100);
-    return () => window.clearInterval(timer);
-  }, [playing]);
 
   async function load(file: File | undefined) {
     if (!file) return;
@@ -41,9 +33,6 @@ export function ModelPreview() {
     try {
       const parsed = parseBbModel(await file.text());
       setModel(parsed);
-      setSelectedAnimation("");
-      setAnimationTime(0);
-      setPlaying(false);
     } catch (e: any) {
       setModel(null);
       setError(e?.message ?? "Could not parse the bbmodel file.");
@@ -52,18 +41,24 @@ export function ModelPreview() {
 
   const elements = Array.isArray(model?.elements) ? model.elements : [];
   const textures = model ? embeddedBbTextures(model) : [];
+  const animationNames = model ? bbAnimationNames(model) : [];
   const bounds = useMemo(() => {
     return bbModelBounds(elements);
   }, [elements]);
-  const scale = 7;
-  const project = (p: number[]) => ({ x: 180 + (p[0] - p[2]) * scale * 0.7, y: 210 - p[1] * scale + (p[0] + p[2]) * scale * 0.35 });
 
   return <div class="model-preview">
-    <div class="model-toolbar"><div><h1>Model Preview</h1><p>Local Blockbench `.bbmodel` inspector and lightweight cube preview.</p></div><label class="model-file-button">Open .bbmodel<input type="file" accept=".bbmodel,application/json" onChange={(e) => load((e.target as HTMLInputElement).files?.[0])} /></label></div>
+    <button onClick={async ()=>{
+      try {
+        const res = await fetch("./beacon.bbmodel");
+        if (!res.ok) throw Error(res.statusText);
+        await load(new File([await res.blob()],"beacon.bbmodel"));
+      } catch(e){setError(String(e));}
+    }}>Beacon.bbmodel · Demo</button>
+    <div class="model-toolbar"><div><h1>Model Preview</h1><p>Local Blockbench `.bbmodel` inspector and 3D animation preview.</p></div><label class="model-file-button">Open .bbmodel<input type="file" accept=".bbmodel,application/json" onChange={(e) => load((e.target as HTMLInputElement).files?.[0])} /></label></div>
     {error && <div class="model-error">{error}</div>}
     {!model ? <div class="model-empty"><h2>Load a Blockbench model</h2><p>Select a `.bbmodel` file. The file stays in your browser and is not uploaded.</p></div> : <div class="model-layout">
       <aside class="model-sidebar"><h3>{model.name || model.model_identifier || fileName}</h3><div class="model-meta">{elements.length} cube elements · {model.resolution?.width ?? "?"}×{model.resolution?.height ?? "?"} texture</div>{textures.length > 0 && <><h4>Textures</h4><div class="model-textures">{textures.map((texture, index) => <figure key={index}><img src={texture.source} alt={texture.name || `Texture ${index + 1}`} /><figcaption>{texture.name || `Texture ${index + 1}`}</figcaption></figure>)}</div></>}<h4>Outliner</h4><div class="model-tree">{Array.isArray(model.outliner) && model.outliner.length ? renderTree(model.outliner) : <div class="model-muted">No outliner data</div>}</div><h4>Animations</h4><div class="model-tree">{animationNames.map((name) => <div class="model-tree-row" key={name}>▶ {name}</div>)}</div></aside>
-      <main class="model-stage"><div class="model-stage-controls"><label>Rotation <input type="range" min="-180" max="180" value={angle} onInput={(e) => setAngle(Number((e.target as HTMLInputElement).value))} /></label><span>{angle}°</span><label>Range <select value={rangeType} onChange={(e) => setRangeType((e.target as HTMLSelectElement).value as typeof rangeType)}><option value="none">None</option><option value="circle">Circle</option><option value="box">Box</option><option value="sphere">Sphere</option></select></label><label>Size <input class="range-size" type="number" min="1" max="32" value={rangeSize} onInput={(e) => setRangeSize(Number((e.target as HTMLInputElement).value))} /></label><label><input type="checkbox" checked={particles} onChange={(e) => setParticles((e.target as HTMLInputElement).checked)} /> Particles</label></div><svg viewBox="0 0 360 300" role="img" aria-label="Simplified bbmodel cube preview"><g transform={`rotate(${angle / 8} 180 150)`}>{elements.map((element, i) => { const from = element.from ?? [0, 0, 0]; const to = element.to ?? from; const a = project(from); const b = project([to[0], from[1], from[2]]); const c = project([from[0], to[1], from[2]]); const width = Math.max(4, Math.abs(b.x - a.x)); const height = Math.max(4, Math.abs(c.y - a.y)); return <rect key={i} x={Math.min(a.x, b.x)} y={Math.min(a.y, c.y)} width={width} height={height} fill={`hsl(${(element.color ?? i * 37) % 360} 65% 58%)`} opacity="0.8" stroke="#e3e3e6" />; })}{rangeType === "circle" && <ellipse cx="180" cy="210" rx={rangeSize * 8} ry={rangeSize * 3} fill="none" stroke="#d992ff" stroke-width="2" stroke-dasharray="5 4" />}{rangeType === "sphere" && <ellipse cx="180" cy="150" rx={rangeSize * 7} ry={rangeSize * 7} fill="rgba(91,156,246,.12)" stroke="#5b9cf6" stroke-width="2" stroke-dasharray="5 4" />}{rangeType === "box" && <rect x={180 - rangeSize * 7} y={150 - rangeSize * 5} width={rangeSize * 14} height={rangeSize * 10} fill="rgba(224,179,65,.12)" stroke="#e0b341" stroke-width="2" stroke-dasharray="5 4" />}{particles && Array.from({ length: 12 }, (_, i) => <circle key={`p-${i}`} cx={150 + (i * 31) % 60} cy={90 + (i * 47) % 110} r="2.5" fill="#6de0d0" />)}</g></svg><div class="model-animation-controls"><select value={selectedAnimation} onChange={(e) => { setSelectedAnimation((e.target as HTMLSelectElement).value); setAnimationTime(0); }}><option value="">No animation selected</option>{animationNames.map((name) => <option value={name} key={name}>{name}</option>)}</select><button onClick={() => setPlaying((value) => !value)} disabled={!selectedAnimation}>{playing ? "Pause" : "Play"}</button><input type="range" min="0" max="100" value={animationTime} disabled={!selectedAnimation} onInput={(e) => setAnimationTime(Number((e.target as HTMLInputElement).value))} /><span>{animationTime}%</span></div><div class="model-notice">Preview limitation: range shapes and particles are visual guides only; they are not connected to MythicMobs mechanics or live hit detection. Animation controls show playback position but do not yet deform bones or reproduce ModelEngine behavior.</div></main>
+      <RigStage key={fileName} model={model}/>
     </div>}
   </div>;
 }

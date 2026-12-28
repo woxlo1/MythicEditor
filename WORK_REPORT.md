@@ -4,6 +4,8 @@
 
 ### Latest safety follow-up
 
+- Model → Beacon.bbmodel demo: local Core browser showed textured cubes and Swing playback advancing, then pause. Web 25 passed including inherited rotation, translation, scale and face texture assignment. Production build passed. Supports inline outliner groups and numeric linear tracks. Mesh geometry, expressions, separate group tables and other interpolation need more work. Verify using a licensed ModelEngine server and corresponding exported asset by comparing bind pose and Swing at 0/0.5/1 seconds.
+
 - File editor: admin + edit users can compare and stage whole-file snapshots from the last 100 project backups (2 MiB limit). Normal autosave/hash checks apply. Entry history stays browser local. Missing file versions return 404. Next: filter timestamps per file and verify concurrent restores in browser.
 - Core tests passed with gradlew.bat :core:test --offline -PcoreOutput=C:/temp/mythic-check (use a unique local directory outside OneDrive). Snapshot content and traversal covered. Web build passed.
 
