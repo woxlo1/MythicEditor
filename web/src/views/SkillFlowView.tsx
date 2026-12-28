@@ -2,7 +2,7 @@ import { h } from "preact";
 import { useMemo, useState } from "preact/hooks";
 import { CatalogIndex } from "../monaco/catalogIndex";
 import { setSkillParameter } from "../lib/skillParameter";
-import { isSafeFlowLine } from "../lib/flowSafety";
+import { isSafeFlowLine, joinFlowLines } from "../lib/flowSafety";
 
 interface SkillNode {
   lineIndex: number;
@@ -38,9 +38,7 @@ function readNodes(text: string, catalog: CatalogIndex): SkillNode[] {
 }
 
 function replaceLines(text: string, lines: string[]): string {
-  const hadFinalNewline = /\r?\n$/.test(text);
-  const next = lines.join("\n");
-  return hadFinalNewline || !next ? next : next + "\n";
+  return joinFlowLines(text, lines);
 }
 
 export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex; readOnly: boolean; onChange: (value: string) => void }) {

@@ -20,3 +20,9 @@ export function isSafeFlowLine(lines: string[], index: number): boolean {
   }
   return true;
 }
+
+/** Join edited logical lines using the original document's newline convention. */
+export function joinFlowLines(original: string, lines: string[]): string {
+  const newline = original.includes("\r\n") ? "\r\n" : "\n";
+  return lines.join(newline);
+}

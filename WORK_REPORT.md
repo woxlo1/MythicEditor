@@ -4,6 +4,9 @@
 
 ### Latest safety follow-up
 
+- Flow line reconstruction preserves uniform LF/CRLF style and whether a final newline exists. Added round-trip tests for both conventions; mixed newline files still normalize to CRLF if any CRLF exists. Web tests: 24 passed; web production build: passed.
+- Next priorities: an isolated Core-backed browser test harness, safe handling of mixed line endings, complete GUI/YAML round-trip tests, and real shared history. Paper/MythicMobs/ModelEngine end-to-end verification remains outstanding.
+
 - Flow now disables edits, reorder, duplicate and delete on list items adjacent to ambiguous comments or containing nested/multiline content; insertion after such an item is also refused. A focused safety-classification test was added. This is conservative and does not establish full lossless editing or browser save/reload verification.
 - `npm test`: 23 passed; `npm run build`: passed. The Core test adapter and HTTP server have no ready-to-run standalone entry point; an isolated browser test harness and Paper/ModelEngine runtime checks remain outstanding.
 
