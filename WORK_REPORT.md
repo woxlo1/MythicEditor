@@ -21,6 +21,7 @@
 | `npm run build` | PASS — TypeScript check and Vite production build |
 | GitHub open PR query | BLOCKED — `api.github.com` connection failure |
 | Paper/MythicMobs runtime verification | NOT RUN — no server/plugin runtime supplied |
+| `./gradlew :core:test --no-daemon` | BLOCKED — Gradle 8.8 rejects the OneDrive reparse-point `core/build/test-results/test/binary/output.bin.idx`; Java test classes compile successfully |
 
 The remaining Phase 1 work includes broader translation coverage, GUI/code synchronization tests, and live Paper verification. Phase 2 currently has only the basic Skill Flow slice; timeline, runtime test execution, history, and Phase 3 are not complete.
 
