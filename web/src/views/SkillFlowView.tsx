@@ -39,6 +39,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
   const nodes = useMemo(() => readNodes(props.value, props.catalogIndex), [props.value, props.catalogIndex]);
   const [newMechanic, setNewMechanic] = useState(props.catalogIndex.mechanics[0]?.name ?? "");
   const [mode, setMode] = useState<"flow" | "timeline">("flow");
+  const [selected, setSelected] = useState<number | null>(null);
   const lines = () => props.value.replace(/\r\n/g, "\n").split("\n");
 
   function delayTicks(body: string): number {
@@ -63,6 +64,36 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
     const current = next[nodes[index].lineIndex];
     const indent = (current.match(/^\s*/) ?? [""])[0];
     next[nodes[index].lineIndex] = `${indent}- ${body}`;
+    props.onChange(replaceLines(props.value, next));
+  }
+
+  function parameterValue(body: string, names: string[]): string {
+    const name = names.map((value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+    const match = new RegExp(`(?:^|[;{])(?:${name})=([^;}]*)`, "i").exec(body);
+    return match?.[1]?.trim() ?? "";
+  }
+
+  function updateParameter(index: number, names: string[], value: string) {
+    if (props.readOnly) return;
+    const node = nodes[index];
+    const next = lines();
+    const current = next[node.lineIndex];
+    const indent = (current.match(/^\s*/) ?? [""])[0];
+    const body = node.body;
+    const key = names[0];
+    const escaped = names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+    const existing = new RegExp(`((?:^|[;{])(?:${escaped})=)([^;}]*)`, "i");
+    let updated = body;
+    if (existing.test(updated)) {
+      updated = updated.replace(existing, `$1${value}`);
+    } else if (updated.includes("{")) {
+      const close = updated.lastIndexOf("}");
+      if (close >= 0) updated = `${updated.slice(0, close)}${updated.slice(close - 1) === "{" ? "" : ";"}${key}=${value}${updated.slice(close)}`;
+      else updated = `${updated};${key}=${value}`;
+    } else {
+      updated = `${updated}{${key}=${value}}`;
+    }
+    next[node.lineIndex] = `${indent}- ${updated}`;
     props.onChange(replaceLines(props.value, next));
   }
 
@@ -126,11 +157,21 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
       ) : (
         <div class="skill-flow-list">
           {nodes.map((node, index) => (
-            <div class={"flow-node " + (node.supported ? "supported" : "raw")} key={node.lineIndex}>
+            <div class={"flow-node " + (node.supported ? "supported" : "raw") + (selected === index ? " selected" : "")} key={node.lineIndex} onClick={() => setSelected(index)}>
               <div class="flow-node-index">{index + 1}</div>
               <div class="flow-node-body">
                 <div class="flow-node-title"><span>{node.supported ? "Mechanic" : "Raw"}</span><code>{node.body.split(/[\s{]/)[0] || "empty"}</code></div>
                 <input value={node.body} disabled={props.readOnly} onInput={(e) => edit(index, (e.target as HTMLInputElement).value)} aria-label={`Skill node ${index + 1}`} />
+                {selected === index && node.supported && (() => {
+                  const name = node.body.match(/^([A-Za-z][A-Za-z0-9_:.-]*)/)?.[1] ?? "";
+                  const entry = props.catalogIndex.mechanic(name.split(":").pop() ?? name);
+                  const params = props.catalogIndex.paramsFor("mechanic", entry).slice(0, 8);
+                  if (!entry || params.length === 0) return null;
+                  return <div class="flow-params">
+                    <div class="flow-params-title">Known parameters</div>
+                    {params.map((param) => <label key={param.names[0]}><span>{param.names[0]} <small>{param.type}</small></span><input value={parameterValue(node.body, param.names)} disabled={props.readOnly} placeholder={param.default || "optional"} onClick={(e) => e.stopPropagation()} onInput={(e) => updateParameter(index, param.names, (e.target as HTMLInputElement).value)} /></label>)}
+                  </div>;
+                })()}
               </div>
               {!props.readOnly && <div class="flow-node-actions"><button onClick={() => move(index, -1)} disabled={index === 0}>↑</button><button onClick={() => move(index, 1)} disabled={index === nodes.length - 1}>↓</button></div>}
               {index < nodes.length - 1 && <div class="flow-connector" aria-hidden="true">↓</div>}
