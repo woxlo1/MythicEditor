@@ -16,11 +16,24 @@ type MonacoModule = Awaited<ReturnType<typeof loadMonaco>>;
  * The server keeps the safety net: conflict detection against the file hash, YAML validation, backup,
  * atomic write and the same restricted-mechanic check as for entries.
  */
+function lineChanges(current: string, past: string) {
+  const before = current.split("\n");
+  const after = past.split("\n");
+  const changes = [];
+  for (let i = 0; i < Math.max(before.length, after.length); i++) {
+    if (before[i] === after[i]) continue;
+    if (before[i] !== undefined) changes.push(`-${i + 1} ${before[i]}`);
+    if (after[i] !== undefined) changes.push(`+${i + 1} ${after[i]}`);
+  }
+  return changes.join("\n");
+}
+
 export function FileEditorView(props: {
   path: string;
   /** 1-based line to scroll to once the file is open (e.g. the entry the user came from) */
   line?: number;
   canEdit: boolean;
+  canRestore?: boolean;
   catalogIndex: CatalogIndex | null;
   names: NameIndex;
   autosave: boolean;
@@ -28,6 +41,9 @@ export function FileEditorView(props: {
   onOpenFile: (file: string, line: number) => void;
 }) {
   const [doc, setDoc] = useState<FileFull | null>(null);
+  const {locale: useLocaleForHistory} = useLocale();
+  const [versions, setVersions] = useState<string[] | null>(null);
+  const [preview, setPreview] = useState<{stamp:string; text:string} | null>(null);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
   const [saveState, setSaveState] = useState<"saved" | "dirty" | "saving" | "error">("saved");
@@ -231,6 +247,7 @@ export function FileEditorView(props: {
   if (!doc) return <div class="center-screen">Not found.</div>;
 
   const editable = props.canEdit;
+  const ja = useLocaleForHistory === "ja";
 
   return (
     <div class={"editor-shell mg " + theme}>
@@ -243,6 +260,13 @@ export function FileEditorView(props: {
         <div class="mg-group">
           {editable && <button class="mg-btn" onClick={clean} title="整形（インデント統一・行末空白削除）">Clean</button>}
           {editable && <button class="mg-btn" onClick={undo} title="Ctrl+Z">Undo</button>}
+          {editable && props.canRestore && <button disabled={saveState !== "saved"} onClick={async () => {
+            try {
+              const result = await Api.backups();
+              setVersions(result.items);
+              setPreview(null);
+            } catch (error) { window.alert(String(error)); }
+          }}>{ja ? "共有履歴" : "Server history"}</button>}
         </div>
         <div class="mg-group">
           <button
@@ -315,6 +339,29 @@ export function FileEditorView(props: {
         </div>
       </div>
 
+      {versions && <div class="modal-backdrop"><div class="modal history-modal">
+        <h2>{doc.file}</h2>
+        <p>{ja ? "直近100件の全体バックアップから選択。復元するとファイル全体が保存されます。" : "Last 100 project backups. Restore saves the whole file."}</p>
+        <select value={preview?.stamp ?? ""} onChange={async e => {
+          const stamp = e.currentTarget.value;
+          setPreview(null);
+          if (!stamp) return;
+          try {
+            const past = await Api.snapshot(doc.file, stamp);
+            setPreview({stamp, text:past.text});
+          } catch (error) { window.alert(String(error)); }
+        }}>
+          <option value="">{ja ? "日時を選択" : "Select timestamp"}</option>
+          {versions.map(stamp => <option key={stamp}>{stamp}</option>)}
+        </select>
+        {preview && <div class="history-preview"><pre>{lineChanges(text, preview.text)}</pre></div>}
+        <button onClick={() => setVersions(null)}>{ja ? "閉じる" : "Close"}</button>
+        <button disabled={!preview || saveState !== "saved" || !editable || !props.canRestore} onClick={() => {
+          if (!preview || !editable || !props.canRestore || saveState !== "saved") return;
+          updateText(preview.text);
+          setVersions(null);
+        }}>{ja ? "この版を編集欄に復元（自動保存の対象）" : "Restore into editor (subject to autosave)"}</button>
+      </div></div>}
       {conflict && (
         <ConflictModal
           conflict={conflict}
@@ -344,3 +391,4 @@ export function FileEditorView(props: {
     </div>
   );
 }
+import { useLocale } from "../lib/i18n";

@@ -189,6 +189,7 @@ export function App() {
               </div>
               <div style={{ flex: 1, minHeight: 0 }}>
                 <FileEditorView
+                  canRestore={session.permissions.admin}
                   key={openFile.path}
                   path={openFile.path}
                   line={openFile.line}

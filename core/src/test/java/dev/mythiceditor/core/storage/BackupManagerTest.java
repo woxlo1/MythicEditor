@@ -19,6 +19,10 @@ class BackupManagerTest {
         BackupManager bm = new BackupManager(tmp, "backups", 10);
         Path backup = bm.backup(original, "FireBall:\n  Skills: []\n".getBytes(StandardCharsets.UTF_8));
         assertTrue(Files.exists(backup));
+        String stamp = bm.list(1).getFirst();
+        assertEquals(Files.readString(original), bm.snapshot(stamp, "Skills/Fire.yml"));
+        assertThrows(IOException.class, () -> bm.snapshot(stamp, "../Skills/Fire.yml"));
+        assertThrows(IOException.class, () -> bm.snapshot("..", "Skills/Fire.yml"));
         assertTrue(backup.startsWith(bm.backupRoot()));
         assertEquals("FireBall:\n  Skills: []\n", Files.readString(backup));
     }

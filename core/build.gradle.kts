@@ -68,6 +68,8 @@ tasks.processResources {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
 }
 
+providers.gradleProperty("coreOutput").orNull?.let { layout.buildDirectory.set(file(it)) }
+
 tasks.register<JavaExec>("flowPreview") {
     dependsOn("testClasses")
     classpath = sourceSets.test.get().runtimeClasspath

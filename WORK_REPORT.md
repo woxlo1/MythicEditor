@@ -4,6 +4,9 @@
 
 ### Latest safety follow-up
 
+- File editor: admin + edit users can compare and stage whole-file snapshots from the last 100 project backups (2 MiB limit). Normal autosave/hash checks apply. Entry history stays browser local. Missing file versions return 404. Next: filter timestamps per file and verify concurrent restores in browser.
+- Core tests passed with gradlew.bat :core:test --offline -PcoreOutput=C:/temp/mythic-check (use a unique local directory outside OneDrive). Snapshot content and traversal covered. Web build passed.
+
 - Run `npm --prefix web run build` then `gradlew.bat :core:flowPreview`. Open the one-use local link, Skills → Demo → Flow. Test sources only, temporary project, loopback, Noop adapter. Stop with Ctrl+C.
 - Browser on Core: edited damage a=2 to 7, saved and reopened after reload. Unknown attribute, targeter and trailing comment survived. Nested card and its actions disabled. Timeline changed delay 10 to 30, later rows showed 30t / 1.5s, saved and reopened as delay 30. Web 24 passed and production build passed.
 - Paper, MythicMobs and ModelEngine runtime jars absent from workspace. Install with the built editor on isolated Paper, issue an editor link in game, repeat Demo on a disposable skill, reload, compare casts and animation timing with client and inspect logs. Shared restore, in-game testing and bone playback still pending.

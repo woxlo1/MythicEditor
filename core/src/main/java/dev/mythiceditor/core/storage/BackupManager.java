@@ -47,6 +47,20 @@ public final class BackupManager {
         return target;
     }
 
+    public synchronized String snapshot(String stamp, String file) throws IOException {
+        if (!stamp.matches("[0-9]{8}-[0-9]{6}-[0-9]{3}(-[0-9]+)?") || !list(100).contains(stamp))
+            throw new IOException("Unknown revision");
+        Path relative = Path.of(file);
+        if (relative.isAbsolute() || !relative.normalize().equals(relative) || relative.startsWith(".."))
+            throw new IOException("Invalid relative path");
+        Path path = backupRoot.resolve(stamp).resolve(relative);
+        for (Path part = path; !part.equals(root); part = part.getParent()) {
+            if (part == null || Files.isSymbolicLink(part)) throw new IOException("Invalid snapshot path");
+        }
+        if (!Files.isRegularFile(path) || Files.size(path) > 2097152) throw new IOException("Unavailable revision");
+        return Files.readString(path);
+    }
+
     public List<String> list(int limit) throws IOException {
         List<String> out = new ArrayList<>();
         if (!Files.isDirectory(backupRoot)) return out;

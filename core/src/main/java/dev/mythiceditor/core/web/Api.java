@@ -269,7 +269,19 @@ final class Api {
         ctx.sendJson(200, Map.of("lastSeq", core.core.changeLog.lastSeq(), "indexVersion", core.core.index.version(), "items", out));
     }
 
-    void backups(Ctx ctx) throws IOException {
+    void backups(Ctx ctx) throws IOException, StoreException {
+        if (ctx.query("path") != null) {
+            if (!core.perms.has(ctx.playerId(), "mythiceditor.admin") || !core.perms.has(ctx.playerId(), "mythiceditor.edit"))
+                throw new HttpEx(403, "forbidden", "History requires admin and edit permissions");
+            var doc = core.core.store.readFile(requireQuery(ctx, "path"));
+            String stamp = requireQuery(ctx, "stamp");
+            try {
+                ctx.sendJson(200, Map.of("text", core.core.backups.snapshot(stamp, doc.file())));
+            } catch (IOException ex) {
+                throw new HttpEx(404, "missing", "No snapshot for this file");
+            }
+            return;
+        }
         ctx.sendJson(200, Map.of("items", core.core.backups.list(100)));
     }
 
