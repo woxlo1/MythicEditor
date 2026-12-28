@@ -2,6 +2,14 @@
 
 ## Current handoff follow-up — 2026-12-27
 
+### Repository synchronization — 2026-12-28
+
+- Fetched `origin` before publishing; remote `main` had no commits beyond the local base.
+- Pushed the accumulated work with a normal non-force push directly to `origin/main`.
+- Verified `origin/main` at `94669809a24bc2848b8fd6e69e06fa3c397c069d` using `git ls-remote`.
+- No Pull Request was required because direct push to `main` was accepted by the repository.
+- Current verification after the push: `npm test` PASS (16), `npm run build` PASS, Core production/test source compilation PASS. Core test execution remains blocked by the OneDrive reparse-point result file described below.
+
 - Reviewed the handoff instructions and Phase 1 reference image. The image is treated as a UI/layout reference, not as authoritative MythicMobs syntax.
 - Added a shared web locale layer in `web/src/lib/i18n.ts` with Japanese/English switching, browser-language fallback, and localStorage persistence.
 - Added the locale selector to the top bar and translated the main navigation, editor section, autosave label, permission notice, loading state, logout, and session-expiry screen.
