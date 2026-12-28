@@ -28,6 +28,18 @@ class BackupManagerTest {
     }
 
     @Test
+    void listsOnlyRevisionsContainingRequestedFile(@TempDir Path tmp) throws IOException {
+        Path fire = tmp.resolve("Skills/Fire.yml"), frost = tmp.resolve("Skills/Frost.yml");
+        Files.createDirectories(fire.getParent()); Files.writeString(fire, "fire"); Files.writeString(frost, "frost");
+        BackupManager bm = new BackupManager(tmp, "backups", 10);
+        bm.backup(fire, "old fire".getBytes(StandardCharsets.UTF_8));
+        bm.backup(frost, "old frost".getBytes(StandardCharsets.UTF_8));
+        assertEquals(1, bm.listForFile("Skills/Fire.yml", 100).size());
+        assertTrue(bm.listForFile("Skills/Missing.yml", 100).isEmpty());
+        assertThrows(IOException.class, () -> bm.listForFile("../secrets", 100));
+    }
+
+    @Test
     void prunesOldBackupsBeyondRetention() throws IOException, InterruptedException {
         Files.createDirectories(tmp2());
         Path root = tmp2();

@@ -70,7 +70,8 @@ export function MonacoEditor(props: MonacoEditorProps) {
     editorRef.current = editor;
     propsRef.current.onReady?.(editor);
 
-    const changeSub = model.onDidChangeContent(() => {
+    const changeSub = model.onDidChangeContent((event) => {
+      if (event.isFlush && model.getValue() === propsRef.current.value) return;
       propsRef.current.onChange(model.getValue());
       runDiagnostics();
     });

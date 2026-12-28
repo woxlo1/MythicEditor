@@ -43,6 +43,8 @@ export function FileEditorView(props: {
   const [doc, setDoc] = useState<FileFull | null>(null);
   const {locale: useLocaleForHistory} = useLocale();
   const [versions, setVersions] = useState<string[] | null>(null);
+  const [chosenStamp, chooseStamp] = useState("");
+  const historyRequest = useRef(0);
   const [preview, setPreview] = useState<{stamp:string; text:string} | null>(null);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
@@ -262,8 +264,9 @@ export function FileEditorView(props: {
           {editable && <button class="mg-btn" onClick={undo} title="Ctrl+Z">Undo</button>}
           {editable && props.canRestore && <button disabled={saveState !== "saved"} onClick={async () => {
             try {
-              const result = await Api.backups();
+              const result = await Api.backups(doc.file);
               setVersions(result.items);
+              chooseStamp("");
               setPreview(null);
             } catch (error) { window.alert(String(error)); }
           }}>{ja ? "共有履歴" : "Server history"}</button>}
@@ -342,20 +345,25 @@ export function FileEditorView(props: {
       {versions && <div class="modal-backdrop"><div class="modal history-modal">
         <h2>{doc.file}</h2>
         <p>{ja ? "直近100件の全体バックアップから選択。復元するとファイル全体が保存されます。" : "Last 100 project backups. Restore saves the whole file."}</p>
-        <select value={preview?.stamp ?? ""} onChange={async e => {
+        <select value={chosenStamp} onChange={async e => {
+          const request = ++historyRequest.current;
           const stamp = e.currentTarget.value;
+          chooseStamp(stamp);
           setPreview(null);
           if (!stamp) return;
           try {
             const past = await Api.snapshot(doc.file, stamp);
+            if (request !== historyRequest.current) return;
             setPreview({stamp, text:past.text});
-          } catch (error) { window.alert(String(error)); }
+          } catch (error) {
+            if (request === historyRequest.current) window.alert(String(error));
+          }
         }}>
           <option value="">{ja ? "日時を選択" : "Select timestamp"}</option>
           {versions.map(stamp => <option key={stamp}>{stamp}</option>)}
         </select>
         {preview && <div class="history-preview"><pre>{lineChanges(text, preview.text)}</pre></div>}
-        <button onClick={() => setVersions(null)}>{ja ? "閉じる" : "Close"}</button>
+        <button onClick={() => { historyRequest.current++; setVersions(null); }}>{ja ? "閉じる" : "Close"}</button>
         <button disabled={!preview || saveState !== "saved" || !editable || !props.canRestore} onClick={() => {
           if (!preview || !editable || !props.canRestore || saveState !== "saved") return;
           updateText(preview.text);

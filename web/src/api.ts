@@ -88,7 +88,7 @@ export const Api = {
     "GET", `/api/changes?since=${since}&limit=${limit}`
   ),
   snapshot: (path: string, stamp: string) => request<{text: string}>("GET", "/api/backups?" + new URLSearchParams({path, stamp})),
-  backups: () => request<{ items: string[] }>("GET", "/api/backups"),
+  backups: (path?: string) => request<{ items: string[] }>("GET", "/api/backups" + (path ? "?" + new URLSearchParams({listPath:path}) : "")),
   rescan: () => request<{ changed: number; indexVersion: number }>("POST", "/api/rescan"),
   reload: () => request<{ ok: boolean }>("POST", "/api/reload"),
 

@@ -270,6 +270,13 @@ final class Api {
     }
 
     void backups(Ctx ctx) throws IOException, StoreException {
+        if (ctx.query("listPath") != null) {
+            if (!core.perms.has(ctx.playerId(), "mythiceditor.admin") || !core.perms.has(ctx.playerId(), "mythiceditor.edit"))
+                throw new HttpEx(403, "forbidden", "History requires admin and edit permissions");
+            var doc = core.core.store.readFile(requireQuery(ctx, "listPath"));
+            ctx.sendJson(200, Map.of("items", core.core.backups.listForFile(doc.file(), 100)));
+            return;
+        }
         if (ctx.query("path") != null) {
             if (!core.perms.has(ctx.playerId(), "mythiceditor.admin") || !core.perms.has(ctx.playerId(), "mythiceditor.edit"))
                 throw new HttpEx(403, "forbidden", "History requires admin and edit permissions");

@@ -1,5 +1,13 @@
 # MythicEditor work and verification report — 2026-10-11
 
+## Continued work — 2026-12-28
+
+- Shared-history revision listing now filters to backups that contain the currently opened file (bounded to 100 and 2 MiB per snapshot, with path/symlink checks). This prevents irrelevant timestamps from appearing and failing on selection. Added Core coverage for per-file filtering and traversal rejection.
+- Kept the editor's selected timestamp stable while a snapshot request is pending and ignored stale responses when the user switches revisions or closes the dialog. Monaco now ignores matching model flushes so opening/saving the same server value does not mark the document dirty.
+- Verification: Core suite passed using `gradlew.bat :core:test --offline -PcoreOutput=<unique temp dir>`; Web suite 27/27 passed; production Web build passed. Initial Gradle invocation without the isolated `coreOutput` property could not locate test classes; rerunning with the established test output property passed.
+- The existing browser tab had an expired session, so this pass did not verify shared-history selection/restore in the UI. Issue a fresh one-use Core test link, open the file editor as an admin/edit user, then compare, restore, save, and reload. This is a test adapter session, not Paper.
+- Next: implement and test the independent runtime test-request UI/backend boundary, then continue timeline/YAML and Phase 1 diagnostics/localization. Paper/MythicMobs/ModelEngine runtime jars are unavailable, so live cast and model compatibility remain unverified.
+
 ## Current handoff follow-up — 2026-12-27
 
 ### Latest safety follow-up

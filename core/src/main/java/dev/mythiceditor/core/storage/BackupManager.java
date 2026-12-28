@@ -70,6 +70,25 @@ public final class BackupManager {
         return out;
     }
 
+    /** Lists revisions that actually contain a bounded snapshot for the requested project file. */
+    public List<String> listForFile(String file, int limit) throws IOException {
+        Path relative = Path.of(file);
+        if (relative.isAbsolute() || !relative.normalize().equals(relative) || relative.startsWith(".."))
+            throw new IOException("Invalid relative path");
+        List<String> out = new ArrayList<>();
+        for (String stamp : list(100)) {
+            Path candidate = backupRoot.resolve(stamp).resolve(relative).normalize();
+            if (!candidate.startsWith(backupRoot)) throw new IOException("Invalid relative path");
+            boolean safe = true;
+            for (Path part = candidate; part != null && part.startsWith(backupRoot); part = part.getParent()) {
+                if (Files.isSymbolicLink(part)) { safe = false; break; }
+            }
+            if (safe && Files.isRegularFile(candidate) && Files.size(candidate) <= 2097152) out.add(stamp);
+            if (out.size() >= limit) break;
+        }
+        return out;
+    }
+
     private void prune() {
         try (Stream<Path> s = Files.list(backupRoot)) {
             List<Path> sets = new ArrayList<>(s.filter(Files::isDirectory).sorted().toList());
