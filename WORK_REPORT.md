@@ -2,6 +2,12 @@
 
 ## Current handoff follow-up — 2026-12-27
 
+### Latest safety follow-up
+
+- Fixed Flow parameter edits that could modify targeter arguments instead of mechanic arguments. Complex quoted/nested syntax is now rejected with a Code view notice. Regression tests cover preserving unknown attributes, targeters, and comments.
+- Web tests: 22 passed; production web build passed. Browser interaction and Paper/ModelEngine integration remain unverified.
+- Remaining: Phase 1 translations, reliable diagnostics and YAML GUI synchronization; Phase 2 node/timeline editing, shared history and game tests; Phase 3 actual 3D geometry, textures, animation and ModelEngine integration. Next: verify Flow handling of YAML indentation and sections before extending edits.
+
 ### Repository synchronization — 2026-12-28
 
 - Fetched `origin` before publishing; remote `main` had no commits beyond the local base.

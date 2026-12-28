@@ -1,6 +1,7 @@
 import { h } from "preact";
 import { useMemo, useState } from "preact/hooks";
 import { CatalogIndex } from "../monaco/catalogIndex";
+import { setSkillParameter } from "../lib/skillParameter";
 
 interface SkillNode {
   lineIndex: number;
@@ -40,6 +41,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
   const [newMechanic, setNewMechanic] = useState(props.catalogIndex.mechanics[0]?.name ?? "");
   const [mode, setMode] = useState<"flow" | "timeline">("flow");
   const [selected, setSelected] = useState<number | null>(null);
+  const [parameterError, setParameterError] = useState("");
   const lines = () => props.value.replace(/\r\n/g, "\n").split("\n");
 
   function delayTicks(body: string): number {
@@ -98,19 +100,12 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
     const current = next[node.lineIndex];
     const indent = (current.match(/^\s*/) ?? [""])[0];
     const body = node.body;
-    const key = names[0];
-    const escaped = names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-    const existing = new RegExp(`((?:^|[;{])(?:${escaped})=)([^;}]*)`, "i");
-    let updated = body;
-    if (existing.test(updated)) {
-      updated = updated.replace(existing, `$1${value}`);
-    } else if (updated.includes("{")) {
-      const close = updated.lastIndexOf("}");
-      if (close >= 0) updated = `${updated.slice(0, close)}${updated.slice(close - 1) === "{" ? "" : ";"}${key}=${value}${updated.slice(close)}`;
-      else updated = `${updated};${key}=${value}`;
-    } else {
-      updated = `${updated}{${key}=${value}}`;
+    const updated = setSkillParameter(body, names, value);
+    if (updated === null) {
+      setParameterError("This syntax cannot be edited safely here. Use Code view.");
+      return;
     }
+    setParameterError("");
     next[node.lineIndex] = `${indent}- ${updated}`;
     props.onChange(replaceLines(props.value, next));
   }
@@ -187,6 +182,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
                   if (!entry || params.length === 0) return null;
                   return <div class="flow-params">
                     <div class="flow-params-title">Known parameters</div>
+                    {parameterError && <div role="alert" class="flow-params-title">{parameterError}</div>}
                     {params.map((param) => <label key={param.names[0]}><span>{param.names[0]} <small>{param.type}</small></span><input value={parameterValue(node.body, param.names)} disabled={props.readOnly} placeholder={param.default || "optional"} onClick={(e) => e.stopPropagation()} onInput={(e) => updateParameter(index, param.names, (e.target as HTMLInputElement).value)} /></label>)}
                   </div>;
                 })()}
