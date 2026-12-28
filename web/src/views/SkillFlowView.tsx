@@ -58,6 +58,24 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
     props.onChange(replaceLines(props.value, next));
   }
 
+  function duplicate(index: number) {
+    if (props.readOnly) return;
+    const node = nodes[index];
+    const next = lines();
+    next.splice(node.lineIndex + 1, 0, next[node.lineIndex]);
+    props.onChange(replaceLines(props.value, next));
+    setSelected(index + 1);
+  }
+
+  function remove(index: number) {
+    if (props.readOnly) return;
+    const node = nodes[index];
+    const next = lines();
+    next.splice(node.lineIndex, 1);
+    props.onChange(replaceLines(props.value, next));
+    setSelected(index > 0 ? index - 1 : null);
+  }
+
   function edit(index: number, body: string) {
     if (props.readOnly) return;
     const next = lines();
@@ -173,7 +191,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
                   </div>;
                 })()}
               </div>
-              {!props.readOnly && <div class="flow-node-actions"><button onClick={() => move(index, -1)} disabled={index === 0}>↑</button><button onClick={() => move(index, 1)} disabled={index === nodes.length - 1}>↓</button></div>}
+              {!props.readOnly && <div class="flow-node-actions"><button onClick={(e) => { e.stopPropagation(); move(index, -1); }} disabled={index === 0}>↑</button><button onClick={(e) => { e.stopPropagation(); move(index, 1); }} disabled={index === nodes.length - 1}>↓</button><button onClick={(e) => { e.stopPropagation(); duplicate(index); }} title="Duplicate node">⧉</button><button class="danger" onClick={(e) => { e.stopPropagation(); remove(index); }} title="Delete node">×</button></div>}
               {index < nodes.length - 1 && <div class="flow-connector" aria-hidden="true">↓</div>}
             </div>
           ))}

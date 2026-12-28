@@ -190,6 +190,7 @@ table.entries tr:hover td { background: var(--bg-2); }
 .flow-params input { font-size: 12px; padding: 5px 6px; }
 .flow-node-actions { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; }
 .flow-node-actions button { padding: 2px 7px; }
+.flow-node-actions button.danger { color: var(--red); }
 .flow-connector { position: absolute; left: 10px; bottom: -17px; color: var(--accent); font-size: 16px; }
 .flow-empty { color: var(--text-2); border: 1px dashed var(--border); border-radius: 6px; padding: 24px; text-align: center; }
 .skill-timeline { background: var(--bg-1); border: 1px solid var(--border); border-radius: 6px; padding: 14px; overflow-x: auto; }

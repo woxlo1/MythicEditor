@@ -10,6 +10,7 @@
 - Added the first Phase 2 slice: a Skill `Flow` view that maps existing `Skills:` list lines to editable cards, supports safe reordering and adding catalog mechanics, and preserves unsupported lines as Raw nodes.
 - Added an estimated Timeline tab sourced from the same nodes. It plots explicit `delay` values in ticks and clearly labels the result as a preview rather than authoritative server timing.
 - Added selected-node parameter controls in Flow view. Known catalog parameters update the original skill line in place; unknown parameters and addon syntax are retained.
+- Added Flow node duplication and deletion, scoped to the selected YAML list line.
 - Added permission-gated Dashboard actions for project rescans and MythicMobs reloads, including busy-state protection and visible success/failure results.
 - Existing uncommitted Phase 1 changes were preserved; no merge or reset was performed.
 
