@@ -4,6 +4,8 @@
 
 ### Latest safety follow-up
 
+- Local Core browser: private griffin.bbmodel (4.10, 993 elements, 31 animations, 56293 numeric keys) revealed an obscuring hidden box. Honored visibility, verified textured body and pose changes by manually seeking idle from 0 to 0.6s. Mixed step/linear sampler tested forwards and backwards. Web 27 passed, production build passed. No Blockbench or ModelEngine side-by-side measurement yet.
+
 - Model → Beacon.bbmodel demo: local Core browser showed textured cubes and Swing playback advancing, then pause. Web 25 passed including inherited rotation, translation, scale and face texture assignment. Production build passed. Supports inline outliner groups and numeric linear tracks. Mesh geometry, expressions, separate group tables and other interpolation need more work. Verify using a licensed ModelEngine server and corresponding exported asset by comparing bind pose and Swing at 0/0.5/1 seconds.
 
 - File editor: admin + edit users can compare and stage whole-file snapshots from the last 100 project backups (2 MiB limit). Normal autosave/hash checks apply. Entry history stays browser local. Missing file versions return 404. Next: filter timestamps per file and verify concurrent restores in browser.

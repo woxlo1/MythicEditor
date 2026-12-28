@@ -19,6 +19,7 @@ export function RigStage({model}:{model:BbModel}) {
   const [particles,show] = useState(false);
   const draw = useRef<()=>void>(()=>{});
   const clip = sceneData?.clips.get(name);
+  const active = useRef<T.AnimationClip>();
   useEffect(()=>{
     let renderer:T.WebGLRenderer | undefined;
     const scene = new T.Scene();
@@ -56,7 +57,10 @@ export function RigStage({model}:{model:BbModel}) {
         sparks.visible=visible;
         sparks.scale.setScalar(r*16 || span/2);
         sparks.rotation.y=seconds*2;
-        mixer.stopAllAction();
+        if(active.current !== animation) {
+          mixer.stopAllAction();
+          active.current = animation;
+        }
         if(animation){
           mixer.clipAction(animation).setLoop(T.LoopOnce,1).play().clampWhenFinished=true;
           mixer.setTime(seconds);

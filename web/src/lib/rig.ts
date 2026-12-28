@@ -9,6 +9,28 @@ const vec = (v: unknown, fallback = 0) => {
 };
 const radians = Math.PI / 180;
 
+// Interpolation belongs to the outgoing key. Keep the default sampler for
+// ordinary segments, including quaternion slerp, within mixed tracks.
+function applySteps(track:T.KeyframeTrack, frames:Data[]) {
+  if (!frames.some(f=>f.interpolation==="step")) return;
+  const factory = track as unknown as {createInterpolant:(buffer?:Float32Array)=>T.Interpolant};
+  const create = factory.createInterpolant.bind(track);
+  factory.createInterpolant = buffer => {
+    const sampler = create(buffer);
+    const sample = sampler.evaluate.bind(sampler);
+    sampler.evaluate = time => {
+      let lo=0, hi=track.times.length;
+      while(lo<hi) {
+        const mid=(lo+hi)>>>1;
+        if(track.times[mid]<=time) lo=mid+1;
+        else hi=mid;
+      }
+      return sample(frames[lo-1]?.interpolation==="step" ? track.times[lo-1] : time);
+    };
+    return sampler;
+  };
+}
+
 export function rig(model: BbModel, images: (T.Texture | null)[]) {
   const root = new T.Group();
   const bones = new Map<string,T.Group>();
@@ -16,6 +38,7 @@ export function rig(model: BbModel, images: (T.Texture | null)[]) {
   const warnings = new Set<string>();
   const resolution = model.resolution;
   function cube(data: Data, parent: T.Group, pivot: T.Vector3) {
+    if (data.visibility === false) return;
     if (!data.from || !data.to) { warnings.add("Mesh"); return; }
     const low = vec(data.from), high = vec(data.to);
     const origin = vec(data.origin);
@@ -53,6 +76,7 @@ export function rig(model: BbModel, images: (T.Texture | null)[]) {
         cubes.delete(item);
       } else if (isBbObject(item) && Array.isArray(item.children)) {
         const group = new T.Group();
+        group.visible = item.visibility !== false;
         group.name = String(item.name ?? item.uuid);
         const origin = vec(item.origin);
         group.position.copy(origin).sub(pivot);
@@ -78,7 +102,7 @@ export function rig(model: BbModel, images: (T.Texture | null)[]) {
         if (!keys.length) continue;
         const values:number[] = [];
         for (const frame of keys) {
-          if (frame.interpolation && frame.interpolation !== "linear") warnings.add("Linear interpolation only");
+          if (frame.interpolation && !["linear","step"].includes(frame.interpolation)) warnings.add("Approximated: "+frame.interpolation);
           const point = frame.data_points[0];
           const axes = ["x","y","z"].map(k=>Number(point[k] ?? (channel==="scale"?1:0)));
           if (!axes.every(Number.isFinite) || !Number.isFinite(frame.time)) { warnings.add("Expression / invalid key"); break; }
@@ -91,7 +115,9 @@ export function rig(model: BbModel, images: (T.Texture | null)[]) {
         const rotation = channel === "rotation";
         if (values.length !== keys.length*(rotation?4:3)) continue;
         const Track = rotation ? T.QuaternionKeyframeTrack : T.VectorKeyframeTrack;
-        tracks.push(new Track(bone.uuid+"."+(rotation?"quaternion":channel),keys.map((f:Data)=>f.time),values));
+        const track = new Track(bone.uuid+"."+(rotation?"quaternion":channel),keys.map((f:Data)=>f.time),values);
+        applySteps(track,keys);
+        tracks.push(track);
       }
     }
     const name = anim.name || key;
