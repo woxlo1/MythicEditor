@@ -3,6 +3,7 @@ import { useMemo, useState } from "preact/hooks";
 import { CatalogIndex } from "../monaco/catalogIndex";
 import { setSkillParameter } from "../lib/skillParameter";
 import { isSafeFlowLine, joinFlowLines } from "../lib/flowSafety";
+import { useLocale } from "../lib/i18n";
 
 interface SkillNode {
   lineIndex: number;
@@ -49,10 +50,8 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
   const [parameterError, setParameterError] = useState("");
   const lines = () => props.value.replace(/\r\n/g, "\n").split("\n");
 
-  function delayTicks(body: string): number {
-    const match = /(?:^|[\s{;])delay(?:=|\s+)(\d+)/i.exec(body);
-    return match ? Math.max(0, Number(match[1])) : 0;
-  }
+  const { locale } = useLocale();
+  const ja = locale === "ja";
 
   function move(index: number, direction: -1 | 1) {
     if (props.readOnly) return;
@@ -162,14 +161,23 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
           {(() => {
             let tick = 0;
             return nodes.map((node, index) => {
-              const delay = delayTicks(node.body);
+              if (nodes[index - 1]?.sectionIndex !== node.sectionIndex) tick = 0;
+              const wait = /^(delay\s+)(\d{1,6})(\s*(?:#.*)?)$/i.exec(node.body);
+              const delay = wait ? Number(wait[2]) : 0;
               const start = tick;
               tick += delay;
               const width = Math.max(12, delay * 4);
               return <div class="timeline-row" key={node.lineIndex}>
                 <span class="timeline-label">{index + 1}. {node.body.split(/[\s{]/)[0] || "empty"}</span>
                 <div class="timeline-track"><div class={"timeline-bar " + (node.supported ? "supported" : "raw")} style={{ marginLeft: `${start * 4}px`, width: `${width}px` }} title={`${start} ticks${delay ? ` + ${delay} delay` : ""}`} /></div>
-                <span class="timeline-tick">{start}t</span>
+                <span>{start}t ({start / 20}s)</span>
+                {wait && <input type="number" min="0" max="999999" aria-label={ja ? "待機時間 (tick)" : "Delay ticks"}
+                  disabled={props.readOnly || !node.safe} value={delay}
+                  onChange={e => {
+                    const value = e.currentTarget.value;
+                    if (/^\d{1,6}$/.test(value)) edit(index, wait[1] + value + wait[3]);
+                    else e.currentTarget.value = wait[2];
+                  }} />}
               </div>;
             });
           })()}
@@ -182,7 +190,7 @@ export function SkillFlowView(props: { value: string; catalogIndex: CatalogIndex
               <div class="flow-node-body">
                 <div class="flow-node-title"><span>{node.supported ? "Mechanic" : "Raw"}</span><code>{node.body.split(/[\s{]/)[0] || "empty"}</code></div>
                 <input value={node.body} disabled={props.readOnly || !node.safe} onInput={(e) => edit(index, (e.target as HTMLInputElement).value)} aria-label={`Skill node ${index + 1}`} />
-                {!node.safe && <div class="flow-params-title">Complex or commented item: edit in Code view.</div>}
+                {!node.safe && <div class="flow-params-title">{ja ? "複数行やコメントを含む項目はコード画面で編集してください。" : "Complex or commented item: edit in Code view."}</div>}
                 {selected === index && node.supported && node.safe && (() => {
                   const name = node.body.match(/^([A-Za-z][A-Za-z0-9_:.-]*)/)?.[1] ?? "";
                   const entry = props.catalogIndex.mechanic(name.split(":").pop() ?? name);

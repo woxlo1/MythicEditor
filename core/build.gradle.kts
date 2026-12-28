@@ -68,6 +68,13 @@ tasks.processResources {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
 }
 
+tasks.register<JavaExec>("flowPreview") {
+    dependsOn("testClasses")
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("dev.mythiceditor.core.FlowPreview")
+    systemProperty("mythiceditor.webDir", file("../web/dist").absolutePath)
+}
+
 tasks.test {
     useJUnitPlatform()
     testLogging {

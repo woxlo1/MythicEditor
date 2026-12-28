@@ -4,6 +4,10 @@
 
 ### Latest safety follow-up
 
+- Run `npm --prefix web run build` then `gradlew.bat :core:flowPreview`. Open the one-use local link, Skills → Demo → Flow. Test sources only, temporary project, loopback, Noop adapter. Stop with Ctrl+C.
+- Browser on Core: edited damage a=2 to 7, saved and reopened after reload. Unknown attribute, targeter and trailing comment survived. Nested card and its actions disabled. Timeline changed delay 10 to 30, later rows showed 30t / 1.5s, saved and reopened as delay 30. Web 24 passed and production build passed.
+- Paper, MythicMobs and ModelEngine runtime jars absent from workspace. Install with the built editor on isolated Paper, issue an editor link in game, repeat Demo on a disposable skill, reload, compare casts and animation timing with client and inspect logs. Shared restore, in-game testing and bone playback still pending.
+
 - Flow line reconstruction preserves uniform LF/CRLF style and whether a final newline exists. Added round-trip tests for both conventions; mixed newline files still normalize to CRLF if any CRLF exists. Web tests: 24 passed; web production build: passed.
 - Next priorities: an isolated Core-backed browser test harness, safe handling of mixed line endings, complete GUI/YAML round-trip tests, and real shared history. Paper/MythicMobs/ModelEngine end-to-end verification remains outstanding.
 
