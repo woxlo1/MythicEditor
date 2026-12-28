@@ -15,6 +15,7 @@
 - Added browser-local edit history for entries: snapshots before save, persistent list, changed-line preview, and restore-to-dirty-state. This is explicitly not shared server history.
 - Started Phase 3 with a local `.bbmodel` preview foundation: JSON loading, model metadata, outliner/animation inspection, and a lightweight cube SVG preview with explicit unsupported-feature notices.
 - Added preview-only circle/box/sphere range overlays and particle markers with explicit non-authoritative behavior warnings.
+- Added animation selection, playback toggle, and scrubber state to the model preview; bone deformation remains explicitly unsupported.
 - Added permission-gated Dashboard actions for project rescans and MythicMobs reloads, including busy-state protection and visible success/failure results.
 - Existing uncommitted Phase 1 changes were preserved; no merge or reset was performed.
 
