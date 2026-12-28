@@ -151,6 +151,10 @@ table.entries tr:hover td { background: var(--bg-2); }
 .model-meta, .model-muted { color: var(--text-2); font-size: 11px; }
 .model-tree { border: 1px solid var(--border); border-radius: 4px; padding: 5px 0; max-height: 180px; overflow: auto; }
 .model-tree-row { padding: 4px 6px; font-family: var(--mono); font-size: 11px; color: var(--text-1); }
+.model-textures { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; }
+.model-textures figure { margin: 0; min-width: 0; }
+.model-textures img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; image-rendering: pixelated; background: repeating-conic-gradient(var(--bg-2) 0 25%, var(--bg-0) 0 50%) 50% / 12px 12px; border: 1px solid var(--border); border-radius: 3px; }
+.model-textures figcaption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); font-size: 10px; margin-top: 3px; }
 .model-stage { display: flex; flex-direction: column; min-width: 0; }
 .model-stage-controls { display: flex; gap: 8px; align-items: center; color: var(--text-1); font-size: 12px; }
 .model-stage-controls input { width: 180px; }
