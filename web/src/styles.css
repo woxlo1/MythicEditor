@@ -122,6 +122,9 @@ table.entries tr:hover td { background: var(--bg-2); }
 .preview-pane pre { background: var(--bg-1); border: 1px solid var(--border); border-radius: 6px; padding: 12px; font-family: var(--mono); white-space: pre-wrap; }
 
 .dashboard { padding: 20px; overflow-y: auto; height: 100%; }
+.dashboard-actions { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+.dashboard-actions button { font-size: 12px; }
+.operation-message { margin: 0 0 16px; padding: 8px 10px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 4px; color: var(--text-1); background: var(--bg-1); }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
 .card { background: var(--bg-1); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
 .card .n { font-size: 28px; font-weight: 700; color: var(--accent); }

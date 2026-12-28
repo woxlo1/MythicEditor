@@ -141,7 +141,7 @@ export function App() {
           )}
         </div>
         <div class="main">
-          {view === "dashboard" && <Dashboard onOpenEntry={(k, id) => gotoEntry(k, id)} onNavigate={(v) => setView(v as View)} />}
+          {view === "dashboard" && <Dashboard canReload={session.permissions.reload} onOpenEntry={(k, id) => gotoEntry(k, id)} onNavigate={(v) => setView(v as View)} />}
           {view === "skills" && !open && (
             <EntityList kind="skill" canEdit={session.permissions.edit} refreshToken={refreshToken} onOpen={(id) => setOpen({ kind: "skill", id })} />
           )}

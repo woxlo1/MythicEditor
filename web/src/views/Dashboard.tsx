@@ -3,10 +3,12 @@ import { useEffect, useState } from "preact/hooks";
 import { Api } from "../api";
 import type { ChangeItem, StatusInfo } from "../types";
 
-export function Dashboard(props: { onOpenEntry: (kind: "skill" | "mob", id: string) => void; onNavigate: (view: string) => void }) {
+export function Dashboard(props: { canReload: boolean; onOpenEntry: (kind: "skill" | "mob", id: string) => void; onNavigate: (view: string) => void }) {
   const [status, setStatus] = useState<StatusInfo | null>(null);
   const [changes, setChanges] = useState<ChangeItem[]>([]);
   const [err, setErr] = useState<string | null>(null);
+  const [operation, setOperation] = useState<"rescan" | "reload" | null>(null);
+  const [operationMessage, setOperationMessage] = useState<string | null>(null);
 
   async function refresh() {
     try {
@@ -25,6 +27,26 @@ export function Dashboard(props: { onOpenEntry: (kind: "skill" | "mob", id: stri
     }, 15000);
     return () => clearInterval(t);
   }, []);
+
+  async function runOperation(type: "rescan" | "reload") {
+    if (operation) return;
+    setOperation(type);
+    setOperationMessage(null);
+    try {
+      if (type === "rescan") {
+        const result = await Api.rescan();
+        setOperationMessage(`Rescanned project (${result.changed} changed)`);
+      } else {
+        await Api.reload();
+        setOperationMessage("MythicMobs reloaded successfully");
+      }
+      await refresh();
+    } catch (e: any) {
+      setOperationMessage(e?.body?.message ?? e?.message ?? `${type} failed`);
+    } finally {
+      setOperation(null);
+    }
+  }
 
   if (err) return <div class="center-screen">{err}</div>;
   if (!status) return <div class="center-screen">Loading…</div>;
@@ -47,6 +69,7 @@ export function Dashboard(props: { onOpenEntry: (kind: "skill" | "mob", id: stri
             MythicMobs {status.mythicPresent ? (status.mythicReady ? "ready" : "loaded, not ready") : "not found"}
           </div>
           <div class="l">Version {status.mythicVersion || "unknown"}</div>
+          {props.canReload && <div class="dashboard-actions"><button onClick={() => runOperation("rescan")} disabled={!!operation}>{operation === "rescan" ? "Scanning…" : "Rescan files"}</button><button class="primary" onClick={() => runOperation("reload")} disabled={!!operation || !status.mythicPresent}>{operation === "reload" ? "Reloading…" : "Reload MythicMobs"}</button></div>}
         </div>
         <div class="card">
           <div>Editor v{status.editorVersion}</div>
@@ -57,6 +80,7 @@ export function Dashboard(props: { onOpenEntry: (kind: "skill" | "mob", id: stri
           <div class="l">{status.autosaveDefault ? `On (every ${status.autosaveDelayMs}ms of inactivity)` : "Off by default"}</div>
         </div>
       </div>
+      {operationMessage && <div class="operation-message" role="status">{operationMessage}</div>}
 
       <h2>Recent Changes</h2>
       <ul class="changes-list">
