@@ -147,6 +147,7 @@ The counts above describe the checked-in local catalog and audit state. The 303/
 - The supplied local `griffin.bbmodel` was parsed directly by the rig module: 993 cube elements, 78 bones, 31 clips and 56,293 keyframes were accepted; the file contains linear and step interpolation. Its texture is not embedded, so texture rendering could not be checked from this asset. The rig reported `External / missing texture` as expected when supplied textures are omitted from the headless check.
 - Paper/ModelEngine parity remains unverified. The `RigStage` range and particle overlays remain illustrative markers, not MythicMobs-derived geometry or particle simulation. Expressions and non-numeric key values remain unsupported and are surfaced as warnings.
 - Latest Web verification: `npm test` PASS (32 tests); `npm run build` PASS (TypeScript check and Vite production build).
+- Core verification: `:core:test --offline --rerun-tasks` PASS; this includes external-save conflict, two-editor stale-save and stale-history-restore conflict cases. This remains adapter/unit coverage, not a two-user Paper session.
 - Existing save-race protection preserves newer local text when an earlier save returns; Core tests cover stale writes and restoring an older snapshot after another editor has saved. A true two-user browser run remains blocked in one browser profile because the editor session cookie is shared; use two isolated browser profiles plus two valid tickets to verify that path end to end.
 
 ### Remaining actionable work
