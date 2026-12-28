@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { analyzeSkillLine, findCallSite, isCommentPosition, stripInlineComment, parseContext, findYamlSyntaxIssues } from "../src/monaco/context";
-import { CatalogIndex } from "../src/monaco/catalogIndex";
+import { CatalogIndex, NameIndex } from "../src/monaco/catalogIndex";
+import { computeProjectDiagnostics } from "../src/monaco/projectDiagnostics";
 import type { Catalog, CatalogEntry, CatalogParam } from "../src/types";
 
 const P = (names: string[], type = "string", def = ""): CatalogParam => ({ names, type, required: false, default: def, desc: "" });
@@ -161,4 +162,15 @@ test("syntax diagnostics catch malformed YAML/skill delimiters without rejecting
     { line: 3, column: 12, message: "Unclosed '{' block." }
   ]);
   assert.deepEqual(findYamlSyntaxIssues("Skill:\n  CustomAddonKey: value\n  Skills:\n  - damage{color=#AABBCC}"), []);
+});
+
+test("mob diagnostics warn about missing skill references but keep custom mob types informational", () => {
+  const ci = new CatalogIndex({ ...catalog([], []), enums: { entitytype: ["ZOMBIE", "SKELETON"] } });
+  const names = new NameIndex();
+  names.setSkills(["KnownSkill"]);
+  names.setMobs(["KnownMob"]);
+  const diagnostics = computeProjectDiagnostics("Boss:\n  Type: MyAddonBoss\n  Skills:\n    - skill:MissingSkill @Self\n    - skill:KnownSkill", "mob", ci, names);
+  assert.equal(diagnostics.some((d) => d.severity === "info" && d.message.includes("MyAddonBoss")), true);
+  assert.equal(diagnostics.some((d) => d.severity === "warning" && d.message.includes("MissingSkill")), true);
+  assert.equal(diagnostics.some((d) => d.severity === "warning" && d.message.includes("KnownSkill")), false);
 });

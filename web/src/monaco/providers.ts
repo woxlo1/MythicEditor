@@ -3,6 +3,7 @@ import { LANGUAGE_ID } from "./language";
 import { parseContext, findCallSite, isCommentPosition, stripInlineComment, findYamlSyntaxIssues, type EditorKind, type ParamOwner } from "./context";
 import { CatalogIndex, NameIndex } from "./catalogIndex";
 import type { CatalogEntry, CatalogParam } from "../types";
+import { computeProjectDiagnostics } from "./projectDiagnostics";
 
 const VALUE_TYPE_ENUM_KEY: Record<string, string> = {
   particle: "particle", potion: "potion", material: "material", sound: "sound",
@@ -450,6 +451,13 @@ export interface Diagnostic {
 
 /** Client-side diagnostics: unknown mechanic/targeter/trigger/condition, unresolved Skill/Mob references. */
 export function computeDiagnostics(text: string, kind: EditorKind, ci: CatalogIndex, names: NameIndex): Diagnostic[] {
+  const pure = computeProjectDiagnostics(text, kind, ci, names);
+  const base: Diagnostic[] = pure.map((d) => ({ ...d, severity: d.severity === "error" ? monaco.MarkerSeverity.Error : d.severity === "warning" ? monaco.MarkerSeverity.Warning : monaco.MarkerSeverity.Info }));
+  return [...base, ...computeLegacyParameterDiagnostics(text, kind, ci, names)];
+}
+
+/* Legacy mechanic-parameter diagnostics remain below for the Monaco-backed validation path. */
+function computeLegacyParameterDiagnostics(text: string, kind: EditorKind, ci: CatalogIndex, names: NameIndex): Diagnostic[] {
   const diags: Diagnostic[] = [];
   for (const issue of findYamlSyntaxIssues(text)) {
     diags.push({
@@ -478,6 +486,14 @@ export function computeDiagnostics(text: string, kind: EditorKind, ci: CatalogIn
     if (indent === 2) {
       const km = /^([A-Za-z0-9_]+)\s*:/.exec(trimmed);
       if (km) section = km[1].toLowerCase();
+      if (kind === "mob" && /^Type\s*:\s*([^#\s]+)/i.test(trimmed)) {
+        const mobType = /^Type\s*:\s*([^#\s]+)/i.exec(trimmed)?.[1] ?? "";
+        const known = ci.enumValues("entitytype").some((value) => value.toLowerCase() === mobType.toLowerCase());
+        const custom = names.mobs.some((value) => value.toLowerCase() === mobType.toLowerCase());
+        if (!known && !custom && mobType && !mobType.startsWith("<")) {
+          diags.push(info(`Mob Type '${mobType}' is not a known vanilla entity or indexed mob; verify MythicMobs/addon syntax`, i + 1, raw.indexOf(mobType) + 1, raw.indexOf(mobType) + mobType.length + 1));
+        }
+      }
       continue;
     }
     if (!trimmed.startsWith("-")) continue;
@@ -615,6 +631,17 @@ export function computeDiagnostics(text: string, kind: EditorKind, ci: CatalogIn
               diags.push(warn(`Missing required attribute '${param.names[0]}' for @${targeter.name}`, i + 1, col, col + body.length));
             }
           }
+        }
+      }
+    }
+
+    if (kind === "mob" && section === "skills") {
+      const refs = [...body.matchAll(/\b(?:skill|metaskill):([A-Za-z0-9_.-]+)/gi)];
+      for (const match of refs) {
+        const ref = match[1];
+        if (!names.skills.some((skill) => skill.toLowerCase() === ref.toLowerCase())) {
+          const start = raw.indexOf(match[0]);
+          diags.push(warn(`Unknown skill '${ref}'`, i + 1, start + 1, start + match[0].length + 1));
         }
       }
     }
