@@ -12,8 +12,9 @@ import { GraphView } from "./views/GraphView";
 import { Toasts } from "./components/Toasts";
 import { pushToast } from "./lib/toast";
 import { useLocale } from "./lib/i18n";
+import { ModelPreview } from "./views/ModelPreview";
 
-type View = "dashboard" | "skills" | "mobs" | "files" | "graph";
+type View = "dashboard" | "skills" | "mobs" | "files" | "graph" | "model";
 
 interface OpenEntry {
   kind: Kind;
@@ -124,6 +125,7 @@ export function App() {
             <button class={view === "mobs" ? "active" : ""} onClick={() => setView("mobs")}>👹 {t("mobs")}</button>
             <button class={view === "files" ? "active" : ""} onClick={() => setView("files")}>📁 {t("files")}</button>
             <button class={view === "graph" ? "active" : ""} onClick={() => setView("graph")}>🕸 {t("graph")}</button>
+            <button class={view === "model" ? "active" : ""} onClick={() => setView("model")}>🧊 Model</button>
           </nav>
           <div class="section-label">{t("editor")}</div>
           <div style={{ padding: "0 12px 12px", display: "flex", flexDirection: "column", gap: 6 }}>
@@ -208,6 +210,7 @@ export function App() {
               <GraphView onSelect={(k, id) => gotoEntry(k as Kind, id)} />
             </div>
           )}
+          {view === "model" && <ModelPreview />}
         </div>
       </div>
       <Toasts />

@@ -13,6 +13,7 @@
 - Added Flow node duplication and deletion, scoped to the selected YAML list line.
 - Promoted locale state to an app-wide provider and translated Dashboard status, operation controls, and recent-change labels.
 - Added browser-local edit history for entries: snapshots before save, persistent list, changed-line preview, and restore-to-dirty-state. This is explicitly not shared server history.
+- Started Phase 3 with a local `.bbmodel` preview foundation: JSON loading, model metadata, outliner/animation inspection, and a lightweight cube SVG preview with explicit unsupported-feature notices.
 - Added permission-gated Dashboard actions for project rescans and MythicMobs reloads, including busy-state protection and visible success/failure results.
 - Existing uncommitted Phase 1 changes were preserved; no merge or reset was performed.
 
