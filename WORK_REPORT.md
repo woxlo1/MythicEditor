@@ -6,6 +6,7 @@
 - Added a shared web locale layer in `web/src/lib/i18n.ts` with Japanese/English switching, browser-language fallback, and localStorage persistence.
 - Added the locale selector to the top bar and translated the main navigation, editor section, autosave label, permission notice, loading state, logout, and session-expiry screen.
 - Added client-side syntax diagnostics for tab indentation, unclosed quotes, and unbalanced `{}` / `[]` blocks. Unknown addon keys remain informational rather than being rejected.
+- Added an in-editor diagnostics panel with severity counts, locations, and click-to-jump navigation in addition to Monaco markers.
 - Existing uncommitted Phase 1 changes were preserved; no merge or reset was performed.
 
 ### Verification

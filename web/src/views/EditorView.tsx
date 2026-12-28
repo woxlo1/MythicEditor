@@ -5,6 +5,7 @@ import type { EntryFull, Kind } from "../types";
 import { ApiError, ConflictInfo } from "../types";
 import { CatalogIndex, NameIndex } from "../monaco/catalogIndex";
 import { pushToast } from "../lib/toast";
+import type { Diagnostic } from "../monaco/providers";
 import type * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 
 // Monaco is ~2 MB: it lives in its own chunk that is only fetched when an entry is opened (and prefetched by App
@@ -83,6 +84,7 @@ export function EditorView(props: {
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const [mod, setMod] = useState<MonacoModule | null>(monacoModule);
   const [monacoError, setMonacoError] = useState(false);
+  const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
 
   useEffect(() => {
     if (mod) return;
@@ -332,6 +334,35 @@ export function EditorView(props: {
         </div>
       )}
 
+      {diagnostics.length > 0 && (
+        <div class="diagnostics-panel" role="status" aria-label="Diagnostics">
+          <div class="diagnostics-summary">
+            <span class="diagnostics-title">Diagnostics</span>
+            <span class="diagnostics-count error">{diagnostics.filter((d) => d.severity === 8).length} errors</span>
+            <span class="diagnostics-count warning">{diagnostics.filter((d) => d.severity === 4).length} warnings</span>
+            <span class="diagnostics-count info">{diagnostics.filter((d) => d.severity === 2).length} info</span>
+          </div>
+          <div class="diagnostics-list">
+            {diagnostics.map((d, index) => (
+              <button
+                class={"diagnostic-item " + (d.severity === 8 ? "error" : d.severity === 4 ? "warning" : "info")}
+                key={index}
+                onClick={() => {
+                  const editor = editorRef.current;
+                  if (!editor) return;
+                  editor.revealLineInCenter(d.startLineNumber);
+                  editor.setPosition({ lineNumber: d.startLineNumber, column: d.startColumn });
+                  editor.focus();
+                }}
+              >
+                <span class="diagnostic-location">{d.startLineNumber}:{d.startColumn}</span>
+                <span>{d.message}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div class="editor-body">
         <div class="editor-main">
           {!mod ? (
@@ -345,6 +376,7 @@ export function EditorView(props: {
             readOnly={!editable}
             onChange={(t) => updateText(t)}
             onGotoDefinition={gotoDefinition}
+            onDiagnostics={setDiagnostics}
             onReady={onEditorReady}
           />
           )}

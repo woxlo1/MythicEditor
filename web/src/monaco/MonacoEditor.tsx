@@ -3,7 +3,7 @@ import { useEffect, useRef } from "preact/hooks";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 import "./setup";
 import { ensureLanguageRegistered, LANGUAGE_ID } from "./language";
-import { registerProviders, computeDiagnostics } from "./providers";
+import { registerProviders, computeDiagnostics, type Diagnostic } from "./providers";
 import { CatalogIndex, NameIndex } from "./catalogIndex";
 import type { EditorKind } from "./context";
 
@@ -14,6 +14,7 @@ export interface MonacoEditorProps {
   names: NameIndex;
   onChange: (value: string) => void;
   onGotoDefinition: (word: string) => void;
+  onDiagnostics?: (diagnostics: Diagnostic[]) => void;
   readOnly?: boolean;
   onReady?: (editor: monaco.editor.IStandaloneCodeEditor) => void;
 }
@@ -96,8 +97,12 @@ export function MonacoEditor(props: MonacoEditorProps) {
 
     function runDiagnostics() {
       const ci = propsRef.current.catalogIndex;
-      if (!ci) return;
+      if (!ci) {
+        propsRef.current.onDiagnostics?.([]);
+        return;
+      }
       const diags = computeDiagnostics(model.getValue(), propsRef.current.kind, ci, propsRef.current.names);
+      propsRef.current.onDiagnostics?.(diags);
       monaco.editor.setModelMarkers(
         model,
         "mythiceditor",

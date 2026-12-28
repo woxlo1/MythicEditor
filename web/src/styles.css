@@ -148,6 +148,17 @@ table.entries tr:hover td { background: var(--bg-2); }
 
 .center-screen { display: flex; align-items: center; justify-content: center; height: 100%; flex-direction: column; gap: 12px; color: var(--text-1); }
 
+.diagnostics-panel { flex: none; max-height: 150px; overflow: auto; background: var(--bg-1); border-bottom: 1px solid var(--border); }
+.diagnostics-summary { display: flex; align-items: center; gap: 12px; padding: 6px 12px; font-size: 12px; position: sticky; top: 0; background: var(--bg-1); z-index: 1; }
+.diagnostics-title { font-weight: 700; color: var(--text-0); }
+.diagnostics-count.error, .diagnostic-item.error { color: var(--red); }
+.diagnostics-count.warning, .diagnostic-item.warning { color: var(--yellow); }
+.diagnostics-count.info, .diagnostic-item.info { color: var(--accent); }
+.diagnostics-list { display: flex; flex-direction: column; padding: 0 6px 6px; }
+.diagnostic-item { display: flex; gap: 10px; width: 100%; text-align: left; border: 0; border-radius: 3px; padding: 4px 6px; background: transparent; font-size: 12px; }
+.diagnostic-item:hover { background: var(--bg-2); }
+.diagnostic-location { flex: none; width: 48px; color: var(--text-2); font-family: var(--mono); }
+
 .mm-key { color: #7fb3ff; }
 .mm-mechanic { color: #f0b64c; }
 .mm-targeter { color: #7fd97f; }
