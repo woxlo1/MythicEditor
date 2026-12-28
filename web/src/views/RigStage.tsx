@@ -2,6 +2,7 @@ import {h} from "preact";
 import {useEffect,useRef,useState} from "preact/hooks";
 import * as T from "three";
 import {rig} from "../lib/rig";
+import {rigWarningLabel} from "../lib/rigWarnings";
 import {embeddedBbTextures,type BbModel} from "../lib/bbmodel";
 import {useLocale} from "../lib/i18n";
 
@@ -112,6 +113,6 @@ export function RigStage({model}:{model:BbModel}) {
       <input aria-label="Seconds" type="range" min="0" max={clip?.duration ?? 0} step=".001" disabled={!clip} value={time} onInput={e=>{play(false);seek(+e.currentTarget.value)}}/>
       <span>{time.toFixed(2)}s / {clip?.duration ?? 0}s</span>
     </div>
-    <div class="model-notice">{ja?"範囲・粒子は目安です。ModelEngineとの一致は未確認です。":"Range and particles are guides. ModelEngine parity is unverified."} {Array.from(sceneData?.warnings ?? []).join(" · ")}</div>
+    <div class="model-notice">{ja?"範囲・粒子は目安です。ModelEngineとの一致は未確認です。":"Range and particles are guides. ModelEngine parity is unverified."} {Array.from(sceneData?.warnings ?? []).map(w=>rigWarningLabel(w,ja)).join(" · ")}</div>
   </main>;
 }
