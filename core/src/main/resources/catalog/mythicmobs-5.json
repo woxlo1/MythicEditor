@@ -86,8 +86,11 @@
    "cat": "combat",
    "desc": "Restores health to the target.",
    "params": [
-    "amount,a,heal,h|number|1|Amount of health to restore",
-    "overheal,o|boolean|false|Allow healing above max health"
+    "amount,a|number|1|The amount to heal the target",
+    "overheal,oh|boolean|false|Whether to apply overhealing as additional MaxHealth",
+    "maxoverheal,maxabsorb,maxshield,mo,ma,ms|number|1|The maximum amount of overhealing that can be applied",
+    "tags,tag|string||Tags assigned to this heal for DamageTag conditions; tags are uppercased",
+    "rawtags,rtag|string||Tags assigned without uppercasing"
    ],
    "main": [
     "amount"
@@ -273,9 +276,12 @@
    "name": "delay",
    "aliases": [],
    "cat": "skill",
-   "desc": "Delays the rest of the skill. Usage: '- delay 20'.",
+   "desc": "Delays the current skill tree. Accepts positional ticks or ticks=; placeholders are supported.",
    "params": [
-    "ticks,t|time|20|Delay in ticks"
+    "ticks|time|0|The number of ticks to delay execution; accepts placeholders"
+   ],
+   "main": [
+    "ticks"
    ],
    "doc": "https://wiki.mythiccraft.io/mythicmobs/Skills/Mechanics/delay"
   },
@@ -321,16 +327,28 @@
    "name": "summon",
    "aliases": [],
    "cat": "mob",
-   "desc": "Spawns a MythicMob near the target.",
+   "desc": "Summons mobs of the given type around the target.",
    "params": [
-    "type,mob,m|mob!||MythicMob to spawn",
-    "amount,a|integer|1|How many to spawn",
-    "radius,r|number|0|Horizontal spawn radius",
-    "yradius,yr|number|0|Vertical spawn radius",
-    "level,l|integer||Mob level",
-    "noise,n|number|0|Random offset",
-    "inheritThreatTable,itt|boolean|false|Copy the caster's threat table",
-    "copyThreatTable,ctt|boolean|false|Copy the caster's threat table"
+    "type,t,mob,m|mob|SKELETON|Mythic Mob or regular entity type to summon",
+    "onSummon,onsummonskill,then|skill||Metaskill executed on summoned mobs",
+    "amount,a|integer|1|Number of mobs to summon",
+    "level,l|number|0|Level of the summoned mob",
+    "yaw|number||Yaw; defaults to caster yaw",
+    "pitch|number||Pitch; defaults to caster pitch",
+    "usetargetyaw,uty|boolean|false|Use target yaw unless yaw is set",
+    "usetargetpitch,utp|boolean|false|Use target pitch unless pitch is set",
+    "radius,r,noise,n|number|0|Radius around target for spawning",
+    "yRadius,yr,ynoise,yn|number||Overrides the vertical radius; defaults to radius",
+    "yRadiusUpOnly,yradiusonlyup,yruo,yu|boolean|false|Spread only upward on the Y axis",
+    "velocity,v,force,f|number|0|Maximum random initial velocity",
+    "yvelocity,yv,yforce,yf|number||Vertical velocity; defaults to velocity",
+    "onSurface,os,s|boolean|false|Spawn only on a solid block",
+    "copyThreatTable,ctt|boolean|false|Copy the parent's threat table",
+    "inheritThreatTable,itt|boolean|false|Share a threat table with the parent",
+    "inheritFaction,if|boolean|true|Inherit the parent's faction",
+    "inheritdespawn,inheritdespawnoption,ido|boolean|false|Inherit the caster's despawn option",
+    "summonerIsOwner,sio|boolean|true|Set the summoner as owner",
+    "summonerIsParent,sip|boolean|true|Set the summoner as parent"
    ],
    "main": [
     "type",

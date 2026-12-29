@@ -176,3 +176,35 @@ The counts above describe the checked-in local catalog and audit state. The 303/
 1. Exercise browser history restore and the server backup restore against another session's intervening edit; this pass verified save conflicts and auto-save conflicts but did not drive the history/restore UI in two sessions.
 2. Repeat model comparison against Blockbench and ModelEngine/Paper when a safe comparison setup and plugin runtime are available.
 3. Extend the game-test UI to Mob choice, target player and execution location. Current UI only casts a saved skill as the authenticated player at their current location; the Core test server has no MythicMobs and cannot validate game execution.
+
+## Follow-up: shared history restore race (2026-12-29)
+
+- Started a fresh local `:core:flowPreview` server with the `NoopMythicAdapter`; opened two fresh tickets in separate host-cookie browser sessions and confirmed the headers showed LocalTester and SecondTester. This is a Core browser test, not a Paper test.
+- Saved a Flow change (`delay 10` → `delay 12`) in the first session. The second session opened the same file and saw the shared server-history action. The history picker listed the server backup and rendered a line diff (`delay 12` versus `delay 10`).
+- Restored the earlier backup into the first editor, then saved a newer `delay 15` edit from the second session. Saving the first session's stale restore showed `File changed externally`, displayed the latest server text, and retained the restored `delay 10` in the local editor. No silent overwrite occurred.
+- The local harness grants restore permission to both test users, so unauthorized history access was not browser-tested here. Core permission and stale-restore tests remain the automated coverage; a dedicated browser identity without restore permission is still needed for the UI visibility/403 path.
+- The isolated preview server was stopped after the check. No fixture or application file was changed by the browser run.
+
+### Remaining actionable work after shared-history check
+
+1. Expand the game-test UI/runtime boundary where supported; current action is a saved-skill cast as the authenticated player at their current location. Mob choice, custom target/location and actual runtime result capture need MythicMobs/Paper support.
+2. Continue Phase 1 catalog, localization and diagnostic coverage; perform a systematic missing-translation and catalog audit.
+3. Continue Phase 2 node/timeline/YAML mapping and add browser checks for edge cases not covered by the current save/reopen test.
+4. Improve Phase 3 attack-volume and particle previews using actual supported effect parameters; compare bbmodel output with Blockbench/ModelEngine when those runtimes are available.
+5. Paper/MythicMobs/ModelEngine parity remains unverified because this local preview contains no server or plugin runtime. For live verification, provide a test Paper server with compatible MythicMobs and ModelEngine jars plus a game client/player session; compare model bind pose/animations and cast selected skills against the editor preview.
+
+## Follow-up: catalog parameters and range guides (2026-12-29)
+
+- Expanded bundled `heal`, `delay` and `summon` parameter descriptions from the official MythicCraft Wiki pages: [heal](https://wiki.mythiccraft.io/mythicmobs/Skills/Mechanics/heal), [delay](https://wiki.mythiccraft.io/mythicmobs/Skills/Mechanics/delay), and [summon](https://wiki.mythiccraft.io/mythicmobs/skills/mechanics/summon). Added heal tags/overheal options, corrected Delay's named argument to `ticks` while retaining positional delay support, and added documented summon options including onSummon, vertical spread, velocity, faction and ownership/parent settings.
+- Added a Core catalog regression test for those entries. `:core:test --offline --rerun-tasks` PASS (79 tests). The first run exposed a mistake in the new test helper (it treated normalized parameter objects as strings); the helper was corrected and the complete suite passed.
+- Added selectable None/Sphere/Circle/Box manual range guides and a radius control to the 3D stage. The display explicitly says the guide is not derived from Skill YAML and does not claim ModelEngine parity. Reduced box opacity and changed the circle from a wireframe mesh (which showed distracting radial spokes) to a translucent disk after browser inspection.
+- Browser checked the local Core preview's Beacon model, texture and outliner, then changed range shape and radius in the UI. Circle and box rendered; sphere selection was accepted. This is a local Core preview check only; attack geometry and particle simulation are not connected to real MythicMobs skill effects.
+- `npm test` PASS (33 tests); `npm run build` PASS (TypeScript and Vite production build). The Core browser preview was stopped after checking.
+
+### Remaining actionable work after this pass
+
+1. Continue systematic Phase 1 catalog and translation coverage. A non-exhaustive catalog audit still reports many pages with untracked parameter metadata; addon/version-specific syntax must remain informational and unknown values must not be rejected.
+2. Expand the live game-test workflow only where MythicMobs APIs/commands permit; current runtime bridge tests saved-skill cast as the authenticated player at their current location. Mob selection, arbitrary target/location and runtime outcome capture remain incomplete without compatible Paper/MythicMobs.
+3. Finish Phase 2 node/timeline/YAML synchronization and add interaction coverage for edits that include unsupported nested structures.
+4. Expand model geometry and animation support beyond textured cubes and numeric point tracks. Blockbench and ModelEngine/Paper side-by-side compatibility is still unverified; expressions/non-numeric values and additional bbmodel constructs need comparison against real assets/runtime.
+5. Range/particle guides remain manually configured illustrations; they do not visualize parsed attack or particle mechanic parameters. A real Paper + MythicMobs + ModelEngine environment and game client are still required for those live comparisons.

@@ -86,4 +86,44 @@ class CatalogServiceTest {
         assertNotNull(damage);
         assertTrue(damage.getAsJsonArray("params").size() >= 19, "damage documents 19+ attributes on the wiki");
     }
+
+    @Test
+    void bundledCatalogIncludesVerifiedHealDelayAndSummonParameters() {
+        com.google.gson.JsonObject root = com.google.gson.JsonParser.parseString(new CatalogService().json()).getAsJsonObject();
+        com.google.gson.JsonObject heal = mechanic(root, "heal");
+        com.google.gson.JsonObject delay = mechanic(root, "delay");
+        com.google.gson.JsonObject summon = mechanic(root, "summon");
+
+        assertParam(heal, "maxoverheal");
+        assertParam(heal, "rawtags");
+        assertParam(delay, "ticks");
+        assertFalse(hasParam(delay, "t"),
+            "the official Delay page documents ticks, not t, as the named attribute");
+        assertParam(summon, "onSummon");
+        assertParam(summon, "yRadiusUpOnly");
+        assertParam(summon, "inheritFaction");
+        assertParam(summon, "summonerIsParent");
+    }
+
+    private static com.google.gson.JsonObject mechanic(com.google.gson.JsonObject root, String name) {
+        for (com.google.gson.JsonElement element : root.getAsJsonArray("mechanics")) {
+            com.google.gson.JsonObject entry = element.getAsJsonObject();
+            if (entry.get("name").getAsString().equalsIgnoreCase(name)) return entry;
+        }
+        fail("missing mechanic " + name);
+        return null;
+    }
+
+    private static void assertParam(com.google.gson.JsonObject entry, String name) {
+        assertTrue(hasParam(entry, name), "missing documented parameter " + name);
+    }
+
+    private static boolean hasParam(com.google.gson.JsonObject entry, String name) {
+        for (com.google.gson.JsonElement parameter : entry.getAsJsonArray("params")) {
+            for (com.google.gson.JsonElement alias : parameter.getAsJsonObject().getAsJsonArray("names")) {
+                if (alias.getAsString().equalsIgnoreCase(name)) return true;
+            }
+        }
+        return false;
+    }
 }
